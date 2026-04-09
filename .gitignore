@@ -1,0 +1,35 @@
+# Python cache and bytecode
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Tool caches and reports
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Local environment files
+.env
+.env.*
+
+# PID tuner runtime workspaces and temp runs
+.pid-tuner-workspace/
+.tmp-workspace/
+.tmp_verify_workspace/
+.tmp_test_runs/
+
+# OS/editor noise
+.DS_Store
+Thumbs.db

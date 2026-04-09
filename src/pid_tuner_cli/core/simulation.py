@@ -1,0 +1,50 @@
+"""Synthetic PID response generation."""
+
+from __future__ import annotations
+
+import random
+
+from pid_tuner_cli.core.models import DataSample, PIDParams
+
+
+def simulate_pid_response(
+    pid: PIDParams,
+    *,
+    target: float = 100.0,
+    dt: float = 0.01,
+    duration: float = 2.0,
+    noise_std: float = 0.5,
+    seed: int = 42,
+) -> list[DataSample]:
+    n_steps = max(1, int(duration / dt))
+    plant_tau = 0.1
+    plant_gain = 1.0
+    actual = 0.0
+    integral = 0.0
+    previous_error = 0.0
+    samples: list[DataSample] = []
+    rng = random.Random(seed)
+
+    for index in range(n_steps):
+        timestamp = index * dt
+        error = target - actual
+        integral += error * dt
+        derivative = (error - previous_error) / dt if dt > 0 else 0.0
+        output = pid.kp * error + pid.ki * integral + pid.kd * derivative
+        output = max(-1000.0, min(1000.0, output))
+
+        delta_actual = ((plant_gain * output) - actual) / plant_tau * dt
+        actual += delta_actual + rng.gauss(0.0, noise_std) * dt
+        previous_error = error
+
+        samples.append(
+            DataSample(
+                timestamp=timestamp,
+                target=target,
+                actual=actual,
+                error=error,
+                output=output,
+            )
+        )
+
+    return samples
