@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pid_tuner_cli.core.analysis import analyze, metrics_lines
-from pid_tuner_cli.core.workspace import WorkspaceStore
+from pid_tuner_project_cli.core.analysis import analyze, metrics_lines
+from pid_tuner_project_cli.core.workspace import WorkspaceStore
 
 
 class ReportService:

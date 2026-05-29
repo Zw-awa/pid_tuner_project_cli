@@ -6,7 +6,7 @@ import csv
 import math
 from pathlib import Path
 
-from pid_tuner_cli.core.models import DataSample, PerformanceMetrics
+from pid_tuner_project_cli.core.models import DataSample, PerformanceMetrics
 
 
 CSV_HEADER = ["timestamp", "target", "actual", "error", "output"]

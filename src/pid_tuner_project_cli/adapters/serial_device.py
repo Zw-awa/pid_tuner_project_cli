@@ -5,9 +5,9 @@ from __future__ import annotations
 import time
 from typing import Any
 
-from pid_tuner_cli.core.models import DataSample, PIDParams, SerialSettings
-from pid_tuner_cli.core.protocol import format_pid_command, parse_line
-from pid_tuner_cli.errors import DeviceError
+from pid_tuner_project_cli.core.models import DataSample, PIDParams, SerialSettings
+from pid_tuner_project_cli.core.protocol import format_pid_command, parse_line
+from pid_tuner_project_cli.errors import DeviceError
 
 
 def probe(settings: SerialSettings) -> dict[str, Any]:
@@ -168,6 +168,6 @@ def _import_serial():
     except ImportError as exc:
         raise DeviceError(
             "Serial commands require the `pyserial` package.",
-            hint="Install pyserial before using `pid-tuner device ...` commands.",
+            hint="Install pyserial before using `pid_tuner_project_cli device ...` commands.",
         ) from exc
     return serial

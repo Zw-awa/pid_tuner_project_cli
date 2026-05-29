@@ -5,10 +5,10 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
-from pid_tuner_cli.adapters.llm_backend import propose_with_llm
-from pid_tuner_cli.adapters.serial_device import capture_samples, send_pid
-from pid_tuner_cli.core.analysis import analyze
-from pid_tuner_cli.core.models import (
+from pid_tuner_project_cli.adapters.llm_backend import propose_with_llm
+from pid_tuner_project_cli.adapters.serial_device import capture_samples, send_pid
+from pid_tuner_project_cli.core.analysis import analyze
+from pid_tuner_project_cli.core.models import (
     PIDParams,
     SerialSettings,
     SessionRecord,
@@ -16,10 +16,10 @@ from pid_tuner_cli.core.models import (
     make_id,
     utc_now,
 )
-from pid_tuner_cli.core.simulation import simulate_pid_response
-from pid_tuner_cli.core.tuning import build_heuristic_proposal
-from pid_tuner_cli.core.workspace import WorkspaceStore
-from pid_tuner_cli.errors import ValidationError
+from pid_tuner_project_cli.core.simulation import simulate_pid_response
+from pid_tuner_project_cli.core.tuning import build_heuristic_proposal
+from pid_tuner_project_cli.core.workspace import WorkspaceStore
+from pid_tuner_project_cli.errors import ValidationError
 
 
 class SessionService:

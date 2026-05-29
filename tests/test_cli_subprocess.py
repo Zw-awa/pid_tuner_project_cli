@@ -33,7 +33,7 @@ class CLISubprocessTests(unittest.TestCase):
             [
                 sys.executable,
                 "-m",
-                "pid_tuner_cli",
+                "pid_tuner_project_cli",
                 "--json",
                 "--workspace",
                 str(self.workspace),

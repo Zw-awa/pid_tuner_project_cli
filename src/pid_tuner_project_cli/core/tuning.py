@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from pid_tuner_cli.core.models import (
+from pid_tuner_project_cli.core.models import (
     PIDParams,
     PerformanceMetrics,
     Profile,

@@ -560,7 +560,7 @@ class OptimizationRun:
 @dataclass(frozen=True)
 class WorkspaceConfig:
     version: int = 1
-    name: str = "PID Tuner Workspace"
+    name: str = "pid_tuner_project_cli Workspace"
     created_at: str = field(default_factory=utc_now)
     default_backend: str = "heuristic"
     serial: SerialSettings = field(default_factory=SerialSettings)
@@ -594,7 +594,7 @@ class WorkspaceConfig:
     def from_dict(cls, raw: dict[str, Any]) -> "WorkspaceConfig":
         return cls(
             version=int(raw.get("version", 1)),
-            name=str(raw.get("name", "PID Tuner Workspace")),
+            name=str(raw.get("name", "pid_tuner_project_cli Workspace")),
             created_at=str(raw.get("created_at", utc_now())),
             default_backend=str(raw.get("default_backend", "heuristic")),
             serial=SerialSettings.from_dict(raw.get("serial", {})),

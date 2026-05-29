@@ -7,17 +7,17 @@ from pathlib import Path
 import sys
 from typing import Any
 
-from pid_tuner_cli.core.models import PIDParams, SerialSettings
-from pid_tuner_cli.core.workspace import WorkspaceStore
-from pid_tuner_cli.errors import CLIError, UsageError
-from pid_tuner_cli.output import print_json, render_human
-from pid_tuner_cli.services.device_service import DeviceService
-from pid_tuner_cli.services.optimization_service import OptimizationService
-from pid_tuner_cli.services.report_service import ReportService
-from pid_tuner_cli.services.session_service import SessionService
-from pid_tuner_cli.services.trace_service import TraceService
-from pid_tuner_cli.services.tuning_service import TuningService
-from pid_tuner_cli.services.workspace_service import ProfileService, WorkspaceService
+from pid_tuner_project_cli.core.models import PIDParams, SerialSettings
+from pid_tuner_project_cli.core.workspace import WorkspaceStore
+from pid_tuner_project_cli.errors import CLIError, UsageError
+from pid_tuner_project_cli.output import print_json, render_human
+from pid_tuner_project_cli.services.device_service import DeviceService
+from pid_tuner_project_cli.services.optimization_service import OptimizationService
+from pid_tuner_project_cli.services.report_service import ReportService
+from pid_tuner_project_cli.services.session_service import SessionService
+from pid_tuner_project_cli.services.trace_service import TraceService
+from pid_tuner_project_cli.services.tuning_service import TuningService
+from pid_tuner_project_cli.services.workspace_service import ProfileService, WorkspaceService
 
 
 class FriendlyArgumentParser(argparse.ArgumentParser):
@@ -27,12 +27,12 @@ class FriendlyArgumentParser(argparse.ArgumentParser):
 
 def build_parser() -> argparse.ArgumentParser:
     parser = FriendlyArgumentParser(
-        description="PID Tuner CLI - workspace, traces, tuning proposals, sessions, and device utilities",
+        description="pid_tuner_project_cli - workspace, traces, tuning proposals, sessions, and device utilities",
     )
     parser.add_argument(
         "--workspace",
-        default=str(Path.cwd() / ".pid-tuner-workspace"),
-        help="Workspace directory (default: ./.pid-tuner-workspace)",
+        default=str(Path.cwd() / ".pid_tuner_project_cli-workspace"),
+        help="Workspace directory (default: ./.pid_tuner_project_cli-workspace)",
     )
     parser.add_argument(
         "--json",

@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from pid_tuner_cli.core.analysis import parse_csv_data, write_csv_data
-from pid_tuner_cli.core.models import (
+from pid_tuner_project_cli.core.analysis import parse_csv_data, write_csv_data
+from pid_tuner_project_cli.core.models import (
     DataSample,
     OptimizationRun,
     OptimizationTrial,
@@ -21,7 +21,7 @@ from pid_tuner_cli.core.models import (
     WorkspaceConfig,
     utc_now,
 )
-from pid_tuner_cli.errors import NotFoundError, WorkspaceError
+from pid_tuner_project_cli.errors import NotFoundError, WorkspaceError
 
 
 def default_profiles() -> list[Profile]:
@@ -140,7 +140,7 @@ class WorkspaceStore:
         if not self.workspace_file.exists():
             raise WorkspaceError(
                 f"Workspace is not initialized at {self.root}",
-                hint="Run `pid-tuner --workspace <path> workspace init` first.",
+                hint="Run `pid_tuner_project_cli --workspace <path> workspace init` first.",
             )
 
     def load_config(self) -> WorkspaceConfig:
@@ -177,7 +177,7 @@ class WorkspaceStore:
         if not path.exists():
             raise NotFoundError(
                 f"Profile '{profile_id}' does not exist.",
-                hint="Run `pid-tuner profile list` to inspect available profiles.",
+                hint="Run `pid_tuner_project_cli profile list` to inspect available profiles.",
             )
         return Profile.from_dict(self._read_json(path))
 
@@ -222,7 +222,7 @@ class WorkspaceStore:
         if not path.exists():
             raise NotFoundError(
                 f"Trace '{trace_id}' does not exist.",
-                hint="Run `pid-tuner trace list` to inspect available traces.",
+                hint="Run `pid_tuner_project_cli trace list` to inspect available traces.",
             )
         return TraceRecord.from_dict(self._read_json(path))
 
@@ -248,7 +248,7 @@ class WorkspaceStore:
         if not path.exists():
             raise NotFoundError(
                 f"Proposal '{proposal_id}' does not exist.",
-                hint="Run `pid-tuner tune propose ...` to create one first.",
+                hint="Run `pid_tuner_project_cli tune propose ...` to create one first.",
             )
         return TuningProposal.from_dict(self._read_json(path))
 
@@ -269,7 +269,7 @@ class WorkspaceStore:
         if not path.exists():
             raise NotFoundError(
                 f"Session '{session_id}' does not exist.",
-                hint="Run `pid-tuner session list` to inspect available sessions.",
+                hint="Run `pid_tuner_project_cli session list` to inspect available sessions.",
         )
         return SessionRecord.from_dict(self._read_json(path))
 
@@ -290,7 +290,7 @@ class WorkspaceStore:
         if not path.exists():
             raise NotFoundError(
                 f"Optimization run '{run_id}' does not exist.",
-                hint="Run `pid-tuner optimize list` to inspect available runs.",
+                hint="Run `pid_tuner_project_cli optimize list` to inspect available runs.",
             )
         return OptimizationRun.from_dict(self._read_json(path))
 

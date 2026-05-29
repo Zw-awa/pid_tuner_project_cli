@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import unittest
 
-from pid_tuner_cli.core.analysis import analyze
-from pid_tuner_cli.core.models import (
+from pid_tuner_project_cli.core.analysis import analyze
+from pid_tuner_project_cli.core.models import (
     OptimizationSettings,
     OptimizationTrial,
     OptimizationWeights,
@@ -15,9 +15,9 @@ from pid_tuner_cli.core.models import (
     TuningSettings,
     utc_now,
 )
-from pid_tuner_cli.core.optimization import GaussianProcessSurrogate, score_metrics
-from pid_tuner_cli.core.simulation import simulate_pid_response
-from pid_tuner_cli.core.tuning import build_heuristic_proposal, validate_change
+from pid_tuner_project_cli.core.optimization import GaussianProcessSurrogate, score_metrics
+from pid_tuner_project_cli.core.simulation import simulate_pid_response
+from pid_tuner_project_cli.core.tuning import build_heuristic_proposal, validate_change
 
 
 class CoreDomainTests(unittest.TestCase):

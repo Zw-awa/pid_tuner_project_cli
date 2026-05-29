@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import math
 import random
 
-from pid_tuner_cli.core.models import (
+from pid_tuner_project_cli.core.models import (
     OptimizationSettings,
     OptimizationTrial,
     OptimizationWeights,

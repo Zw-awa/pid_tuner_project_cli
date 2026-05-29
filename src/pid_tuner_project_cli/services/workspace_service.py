@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from pid_tuner_cli.core.models import (
+from pid_tuner_project_cli.core.models import (
     PIDParams,
     ParamLimits,
     Profile,
     TargetMetrics,
     utc_now,
 )
-from pid_tuner_cli.core.workspace import WorkspaceStore
-from pid_tuner_cli.errors import ValidationError
+from pid_tuner_project_cli.core.workspace import WorkspaceStore
+from pid_tuner_project_cli.errors import ValidationError
 
 
 class WorkspaceService:

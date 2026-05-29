@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import random
 
-from pid_tuner_cli.core.models import DataSample, PIDParams
+from pid_tuner_project_cli.core.models import DataSample, PIDParams
 
 
 def simulate_pid_response(

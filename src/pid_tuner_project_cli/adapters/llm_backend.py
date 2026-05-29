@@ -6,8 +6,8 @@ import json
 import os
 import re
 
-from pid_tuner_cli.core.analysis import summarize_samples
-from pid_tuner_cli.core.models import (
+from pid_tuner_project_cli.core.analysis import summarize_samples
+from pid_tuner_project_cli.core.models import (
     LLMSettings,
     PIDParams,
     PerformanceMetrics,
@@ -17,8 +17,8 @@ from pid_tuner_cli.core.models import (
     make_id,
     utc_now,
 )
-from pid_tuner_cli.core.tuning import validate_change
-from pid_tuner_cli.errors import ConfigError, TuningError
+from pid_tuner_project_cli.core.tuning import validate_change
+from pid_tuner_project_cli.errors import ConfigError, TuningError
 
 
 SYSTEM_PROMPT = """\

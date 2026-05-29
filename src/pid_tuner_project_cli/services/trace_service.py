@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pid_tuner_cli.core.analysis import analyze, metrics_lines, parse_csv_data
-from pid_tuner_cli.core.models import TraceRecord, make_id
-from pid_tuner_cli.core.simulation import simulate_pid_response
-from pid_tuner_cli.core.workspace import WorkspaceStore
+from pid_tuner_project_cli.core.analysis import analyze, metrics_lines, parse_csv_data
+from pid_tuner_project_cli.core.models import TraceRecord, make_id
+from pid_tuner_project_cli.core.simulation import simulate_pid_response
+from pid_tuner_project_cli.core.workspace import WorkspaceStore
 
 
 class TraceService:

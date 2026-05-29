@@ -19,8 +19,8 @@ htmlcov/
 .env
 .env.*
 
-# PID tuner runtime workspaces and temp runs
-.pid-tuner-workspace/
+# pid_tuner_project_cli runtime workspaces and temp runs
+.pid_tuner_project_cli-workspace/
 .tmp-workspace/
 .tmp_verify_workspace/
 .tmp_test_runs/

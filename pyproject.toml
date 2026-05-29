@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "pid-tuner-cli"
+name = "pid_tuner_project_cli"
 version = "0.1.0"
-description = "Product-first CLI workspace for PID tuning, serial experiments, and tuning sessions"
+description = "pid_tuner_project_cli workspace for PID tuning, serial experiments, tuning sessions, and Bayesian optimization"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
@@ -34,7 +34,7 @@ dev = [
 ]
 
 [project.scripts]
-pid-tuner = "pid_tuner_cli.cli:main"
+pid_tuner_project_cli = "pid_tuner_project_cli.cli:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

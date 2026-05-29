@@ -1,4 +1,4 @@
-from pid_tuner_cli.cli import main
+from pid_tuner_project_cli.cli import main
 
 
 if __name__ == "__main__":

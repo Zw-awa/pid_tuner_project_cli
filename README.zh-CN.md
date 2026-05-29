@@ -1,13 +1,13 @@
-# PID Tuner CLI
+# pid_tuner_project_cli
 
-[English](./README.md)
+[English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md)
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Status](https://img.shields.io/badge/Status-Alpha-orange.svg)](#)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-black.svg)](#支持的平台)
 
-PID Tuner CLI 是一个以 workspace 为核心的 PID 调参命令行工具，覆盖参数配置、trace 管理、性能分析、调参 proposal、session 编排、串口设备交互、贝叶斯优化运行和结果导出。
+pid_tuner_project_cli 是一个以 workspace 为核心的 PID 调参命令行工具，覆盖参数配置、trace 管理、性能分析、调参 proposal、session 编排、串口设备交互、贝叶斯优化运行和结果导出。
 
 它适合希望把调参流程做得更清晰、更可复现、更便于自动化的工程师和开发者。
 
@@ -24,12 +24,12 @@ PID Tuner CLI 是一个以 workspace 为核心的 PID 调参命令行工具，�
 
 ```bash
 python -m pip install -e .
-pid-tuner workspace init
-pid-tuner trace simulate --profile speed --count 1
-pid-tuner trace list
-pid-tuner tune propose <trace-id>
-pid-tuner tune apply <proposal-id> --dry-run
-pid-tuner optimize run --profile speed --mode bayes_only --iterations 8
+pid_tuner_project_cli workspace init
+pid_tuner_project_cli trace simulate --profile speed --count 1
+pid_tuner_project_cli trace list
+pid_tuner_project_cli tune propose <trace-id>
+pid_tuner_project_cli tune apply <proposal-id> --dry-run
+pid_tuner_project_cli optimize run --profile speed --mode bayes_only --iterations 8
 ```
 
 如果你需要 LLM 和串口功能：
@@ -63,7 +63,7 @@ LLM proposal 功能和 `bayes_llm` 优化模式依赖 `openai` 包和兼容的 A
 - 在自动化脚本里获取稳定的 JSON 输出
 - 用 session 的方式反复迭代，而不是手工记参数历史
 
-## PID Tuner CLI 的关键特性
+## pid_tuner_project_cli 的关键特性
 
 - workspace 管理
 - 预置 PID profile
@@ -109,7 +109,7 @@ project-root/
 ├── docs/                    # 架构说明、示例和路线图
 ├── examples/                # 预留给未来示例文件和演示资源
 ├── src/
-│   └── pid_tuner_cli/
+│   └── pid_tuner_project_cli/
 │       ├── adapters/        # 串口和 LLM 等外部集成
 │       ├── core/            # 领域模型、分析、协议、仿真、workspace
 │       ├── services/        # trace、tune、session、report 等流程编排
@@ -140,30 +140,30 @@ project-root/
 从仿真开始的一条典型流程：
 
 ```bash
-pid-tuner workspace init
-pid-tuner trace simulate --profile speed --count 1
-pid-tuner trace list
-pid-tuner analyze trace <trace-id>
-pid-tuner tune propose <trace-id>
-pid-tuner tune apply <proposal-id> --dry-run
+pid_tuner_project_cli workspace init
+pid_tuner_project_cli trace simulate --profile speed --count 1
+pid_tuner_project_cli trace list
+pid_tuner_project_cli analyze trace <trace-id>
+pid_tuner_project_cli tune propose <trace-id>
+pid_tuner_project_cli tune apply <proposal-id> --dry-run
 ```
 
 自动化友好的 JSON 流程：
 
 ```bash
-pid-tuner --json workspace status
-pid-tuner --json analyze trace <trace-id>
-pid-tuner --json tune propose <trace-id>
+pid_tuner_project_cli --json workspace status
+pid_tuner_project_cli --json analyze trace <trace-id>
+pid_tuner_project_cli --json tune propose <trace-id>
 ```
 
 优化流程示例：
 
 ```bash
-pid-tuner workspace init
-pid-tuner optimize run --profile speed --mode bayes_only --strategy standard_bo --iterations 12
-pid-tuner optimize run --profile speed --mode bayes_llm --strategy digit_hierarchical --iterations 12
-pid-tuner optimize list
-pid-tuner optimize show <run-id>
+pid_tuner_project_cli workspace init
+pid_tuner_project_cli optimize run --profile speed --mode bayes_only --strategy standard_bo --iterations 12
+pid_tuner_project_cli optimize run --profile speed --mode bayes_llm --strategy digit_hierarchical --iterations 12
+pid_tuner_project_cli optimize list
+pid_tuner_project_cli optimize show <run-id>
 ```
 
 ## Installation & Usage
@@ -188,14 +188,14 @@ PowerShell:
 
 ```powershell
 $env:PYTHONPATH = "src"
-python -m pid_tuner_cli --help
+python -m pid_tuner_project_cli --help
 ```
 
 Bash:
 
 ```bash
 export PYTHONPATH=src
-python -m pid_tuner_cli --help
+python -m pid_tuner_project_cli --help
 ```
 
 ### 常用命令
@@ -203,46 +203,46 @@ python -m pid_tuner_cli --help
 初始化 workspace：
 
 ```bash
-pid-tuner workspace init
-pid-tuner workspace status
+pid_tuner_project_cli workspace init
+pid_tuner_project_cli workspace status
 ```
 
 仿真并分析：
 
 ```bash
-pid-tuner trace simulate --profile speed --count 1
-pid-tuner analyze trace <trace-id>
+pid_tuner_project_cli trace simulate --profile speed --count 1
+pid_tuner_project_cli analyze trace <trace-id>
 ```
 
 生成 proposal：
 
 ```bash
-pid-tuner tune propose <trace-id>
-pid-tuner tune show <proposal-id>
+pid_tuner_project_cli tune propose <trace-id>
+pid_tuner_project_cli tune show <proposal-id>
 ```
 
 运行 session：
 
 ```bash
-pid-tuner session start --profile speed --source simulate
-pid-tuner session iterate <session-id> --cycles 3 --apply
+pid_tuner_project_cli session start --profile speed --source simulate
+pid_tuner_project_cli session iterate <session-id> --cycles 3 --apply
 ```
 
 运行贝叶斯优化：
 
 ```bash
-pid-tuner optimize run --profile speed --mode bayes_only --iterations 12
-pid-tuner optimize run --profile speed --mode bayes_llm --strategy digit_hierarchical --iterations 12
-pid-tuner optimize list
+pid_tuner_project_cli optimize run --profile speed --mode bayes_only --iterations 12
+pid_tuner_project_cli optimize run --profile speed --mode bayes_llm --strategy digit_hierarchical --iterations 12
+pid_tuner_project_cli optimize list
 ```
 
 连接设备：
 
 ```bash
-pid-tuner device probe --port COM3
-pid-tuner device monitor --port COM3 --seconds 5
-pid-tuner device capture --port COM3 --profile speed --duration 10
-pid-tuner device send-pid --profile speed --dry-run
+pid_tuner_project_cli device probe --port COM3
+pid_tuner_project_cli device monitor --port COM3 --seconds 5
+pid_tuner_project_cli device capture --port COM3 --profile speed --duration 10
+pid_tuner_project_cli device send-pid --profile speed --dry-run
 ```
 
 启用 LLM backend：
@@ -251,15 +251,15 @@ PowerShell:
 
 ```powershell
 $env:DEEPSEEK_API_KEY = "your_key"
-pid-tuner tune propose <trace-id> --backend llm
+pid_tuner_project_cli tune propose <trace-id> --backend llm
 ```
 
 Bash:
 
 ```bash
 export DEEPSEEK_API_KEY="your_key"
-pid-tuner tune propose <trace-id> --backend llm
-pid-tuner optimize run --profile speed --mode bayes_llm --iterations 12
+pid_tuner_project_cli tune propose <trace-id> --backend llm
+pid_tuner_project_cli optimize run --profile speed --mode bayes_llm --iterations 12
 ```
 
 ## 优化输出目录
@@ -267,7 +267,7 @@ pid-tuner optimize run --profile speed --mode bayes_llm --iterations 12
 每次 `optimize run` 都会把产物写到：
 
 ```text
-.pid-tuner-workspace/output/<run-id>/
+.pid_tuner_project_cli-workspace/output/<run-id>/
 ```
 
 典型内容包括：
@@ -283,7 +283,7 @@ pid-tuner optimize run --profile speed --mode bayes_llm --iterations 12
 
 ## 补充说明
 
-- 默认本地工作区目录为 `./.pid-tuner-workspace`
+- 默认本地工作区目录为 `./.pid_tuner_project_cli-workspace`
 - 运行期 workspace 和测试临时目录默认被 Git 忽略
 - 对敏感写操作建议先使用 `--dry-run`
 - 做自动化集成时建议优先使用 `--json`

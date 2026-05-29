@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from pid_tuner_cli.core.protocol import format_pid_command, parse_line
+from pid_tuner_project_cli.core.protocol import format_pid_command, parse_line
 
 
 class ProtocolTests(unittest.TestCase):

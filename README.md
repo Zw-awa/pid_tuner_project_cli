@@ -1,13 +1,13 @@
-# PID Tuner CLI
+# pid_tuner_project_cli
 
-[简体中文](./README.zh-CN.md)
+[English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md)
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Status](https://img.shields.io/badge/Status-Alpha-orange.svg)](#)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-black.svg)](#supported-platforms)
 
-PID Tuner CLI is a workspace-first command-line tool for PID tuning, experiment tracking, serial device interaction, repeatable tuning sessions, and Bayesian optimization runs with live visualization.
+pid_tuner_project_cli is a workspace-first command-line tool for PID tuning, experiment tracking, serial device interaction, repeatable tuning sessions, and Bayesian optimization runs with live visualization.
 
 It is built for engineers who want a practical way to move from raw traces to parameter proposals without losing context, safety, or reproducibility.
 
@@ -24,12 +24,12 @@ It is built for engineers who want a practical way to move from raw traces to pa
 
 ```bash
 python -m pip install -e .
-pid-tuner workspace init
-pid-tuner trace simulate --profile speed --count 1
-pid-tuner trace list
-pid-tuner tune propose <trace-id>
-pid-tuner tune apply <proposal-id> --dry-run
-pid-tuner optimize run --profile speed --mode bayes_only --iterations 8
+pid_tuner_project_cli workspace init
+pid_tuner_project_cli trace simulate --profile speed --count 1
+pid_tuner_project_cli trace list
+pid_tuner_project_cli tune propose <trace-id>
+pid_tuner_project_cli tune apply <proposal-id> --dry-run
+pid_tuner_project_cli optimize run --profile speed --mode bayes_only --iterations 8
 ```
 
 If you need LLM and serial integrations:
@@ -54,7 +54,7 @@ LLM-backed proposal generation and `bayes_llm` optimization mode require the `op
 
 ## When to Use
 
-Use PID Tuner CLI when you want to:
+Use pid_tuner_project_cli when you want to:
 
 - organize PID experiments as repeatable workspace data instead of ad-hoc files
 - compare multiple traces before changing controller parameters
@@ -65,7 +65,7 @@ Use PID Tuner CLI when you want to:
 
 It is especially useful when you need a single CLI that covers both offline analysis and device-facing tasks.
 
-## PID Tuner CLI Key Features
+## pid_tuner_project_cli Key Features
 
 - Workspace management with persistent state
 - Seeded control profiles for common PID loops
@@ -81,7 +81,7 @@ It is especially useful when you need a single CLI that covers both offline anal
 - `--dry-run` support for sensitive actions
 - C code export for embedded integration
 
-## What Can You Do with PID Tuner CLI?
+## What Can You Do with pid_tuner_project_cli?
 
 - initialize a clean tuning workspace
 - define or inspect PID profiles
@@ -93,7 +93,7 @@ It is especially useful when you need a single CLI that covers both offline anal
 - capture live traces from a serial device
 - export tuned values as C macros or structs
 
-## How PID Tuner CLI Works
+## How pid_tuner_project_cli Works
 
 1. Create or open a workspace.
 2. Choose a profile that defines initial PID values, limits, and target metrics.
@@ -111,7 +111,7 @@ project-root/
 ├── docs/                    # Architecture notes, examples, roadmap
 ├── examples/                # Placeholder for future sample assets
 ├── src/
-│   └── pid_tuner_cli/
+│   └── pid_tuner_project_cli/
 │       ├── adapters/        # External integrations such as serial and LLM backends
 │       ├── core/            # Domain models, analysis, protocol, simulation, workspace
 │       ├── services/        # Workflow orchestration for trace, tuning, session, report
@@ -142,30 +142,30 @@ project-root/
 Simulation-first flow:
 
 ```bash
-pid-tuner workspace init
-pid-tuner trace simulate --profile speed --count 1
-pid-tuner trace list
-pid-tuner analyze trace <trace-id>
-pid-tuner tune propose <trace-id>
-pid-tuner tune apply <proposal-id> --dry-run
+pid_tuner_project_cli workspace init
+pid_tuner_project_cli trace simulate --profile speed --count 1
+pid_tuner_project_cli trace list
+pid_tuner_project_cli analyze trace <trace-id>
+pid_tuner_project_cli tune propose <trace-id>
+pid_tuner_project_cli tune apply <proposal-id> --dry-run
 ```
 
 Automation-friendly JSON flow:
 
 ```bash
-pid-tuner --json workspace status
-pid-tuner --json analyze trace <trace-id>
-pid-tuner --json tune propose <trace-id>
+pid_tuner_project_cli --json workspace status
+pid_tuner_project_cli --json analyze trace <trace-id>
+pid_tuner_project_cli --json tune propose <trace-id>
 ```
 
 Optimization flow with live view:
 
 ```bash
-pid-tuner workspace init
-pid-tuner optimize run --profile speed --mode bayes_only --strategy standard_bo --iterations 12
-pid-tuner optimize run --profile speed --mode bayes_llm --strategy digit_hierarchical --iterations 12
-pid-tuner optimize list
-pid-tuner optimize show <run-id>
+pid_tuner_project_cli workspace init
+pid_tuner_project_cli optimize run --profile speed --mode bayes_only --strategy standard_bo --iterations 12
+pid_tuner_project_cli optimize run --profile speed --mode bayes_llm --strategy digit_hierarchical --iterations 12
+pid_tuner_project_cli optimize list
+pid_tuner_project_cli optimize show <run-id>
 ```
 
 ## Installation & Usage
@@ -190,14 +190,14 @@ PowerShell:
 
 ```powershell
 $env:PYTHONPATH = "src"
-python -m pid_tuner_cli --help
+python -m pid_tuner_project_cli --help
 ```
 
 Bash:
 
 ```bash
 export PYTHONPATH=src
-python -m pid_tuner_cli --help
+python -m pid_tuner_project_cli --help
 ```
 
 ### Common Commands
@@ -205,46 +205,46 @@ python -m pid_tuner_cli --help
 Initialize a workspace:
 
 ```bash
-pid-tuner workspace init
-pid-tuner workspace status
+pid_tuner_project_cli workspace init
+pid_tuner_project_cli workspace status
 ```
 
 Simulate and analyze:
 
 ```bash
-pid-tuner trace simulate --profile speed --count 1
-pid-tuner analyze trace <trace-id>
+pid_tuner_project_cli trace simulate --profile speed --count 1
+pid_tuner_project_cli analyze trace <trace-id>
 ```
 
 Generate a proposal:
 
 ```bash
-pid-tuner tune propose <trace-id>
-pid-tuner tune show <proposal-id>
+pid_tuner_project_cli tune propose <trace-id>
+pid_tuner_project_cli tune show <proposal-id>
 ```
 
 Run a session:
 
 ```bash
-pid-tuner session start --profile speed --source simulate
-pid-tuner session iterate <session-id> --cycles 3 --apply
+pid_tuner_project_cli session start --profile speed --source simulate
+pid_tuner_project_cli session iterate <session-id> --cycles 3 --apply
 ```
 
 Run Bayesian optimization:
 
 ```bash
-pid-tuner optimize run --profile speed --mode bayes_only --iterations 12
-pid-tuner optimize run --profile speed --mode bayes_llm --strategy digit_hierarchical --iterations 12
-pid-tuner optimize list
+pid_tuner_project_cli optimize run --profile speed --mode bayes_only --iterations 12
+pid_tuner_project_cli optimize run --profile speed --mode bayes_llm --strategy digit_hierarchical --iterations 12
+pid_tuner_project_cli optimize list
 ```
 
 Use a device:
 
 ```bash
-pid-tuner device probe --port COM3
-pid-tuner device monitor --port COM3 --seconds 5
-pid-tuner device capture --port COM3 --profile speed --duration 10
-pid-tuner device send-pid --profile speed --dry-run
+pid_tuner_project_cli device probe --port COM3
+pid_tuner_project_cli device monitor --port COM3 --seconds 5
+pid_tuner_project_cli device capture --port COM3 --profile speed --duration 10
+pid_tuner_project_cli device send-pid --profile speed --dry-run
 ```
 
 Use the LLM backend:
@@ -253,15 +253,15 @@ PowerShell:
 
 ```powershell
 $env:DEEPSEEK_API_KEY = "your_key"
-pid-tuner tune propose <trace-id> --backend llm
+pid_tuner_project_cli tune propose <trace-id> --backend llm
 ```
 
 Bash:
 
 ```bash
 export DEEPSEEK_API_KEY="your_key"
-pid-tuner tune propose <trace-id> --backend llm
-pid-tuner optimize run --profile speed --mode bayes_llm --iterations 12
+pid_tuner_project_cli tune propose <trace-id> --backend llm
+pid_tuner_project_cli optimize run --profile speed --mode bayes_llm --iterations 12
 ```
 
 ## Optimization Output
@@ -269,7 +269,7 @@ pid-tuner optimize run --profile speed --mode bayes_llm --iterations 12
 Each optimization run writes a dedicated artifact bundle to:
 
 ```text
-.pid-tuner-workspace/output/<run-id>/
+.pid_tuner_project_cli-workspace/output/<run-id>/
 ```
 
 Typical contents:
@@ -285,7 +285,7 @@ By default, `optimize run` opens a realtime `matplotlib` window. Use `--live-vie
 
 ## Additional Notes
 
-- The default local workspace is `./.pid-tuner-workspace`.
+- The default local workspace is `./.pid_tuner_project_cli-workspace`.
 - Runtime workspaces and temporary test output are ignored by Git.
 - `--dry-run` is available on selected write operations for safer review.
 - `--json` is recommended for scripts and external tooling.

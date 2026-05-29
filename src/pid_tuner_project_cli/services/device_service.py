@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from pid_tuner_cli.adapters.serial_device import (
+from pid_tuner_project_cli.adapters.serial_device import (
     capture_samples,
     monitor_messages,
     probe,
     send_pid as send_pid_command,
 )
-from pid_tuner_cli.core.analysis import analyze
-from pid_tuner_cli.core.models import PIDParams, SerialSettings, make_id
-from pid_tuner_cli.core.protocol import format_pid_command
-from pid_tuner_cli.core.workspace import WorkspaceStore
+from pid_tuner_project_cli.core.analysis import analyze
+from pid_tuner_project_cli.core.models import PIDParams, SerialSettings, make_id
+from pid_tuner_project_cli.core.protocol import format_pid_command
+from pid_tuner_project_cli.core.workspace import WorkspaceStore
 
 
 class DeviceService:

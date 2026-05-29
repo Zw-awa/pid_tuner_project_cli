@@ -9,9 +9,9 @@ import random
 from pathlib import Path
 from typing import Any
 
-from pid_tuner_cli.adapters.llm_backend import propose_with_llm
-from pid_tuner_cli.core.analysis import analyze
-from pid_tuner_cli.core.models import (
+from pid_tuner_project_cli.adapters.llm_backend import propose_with_llm
+from pid_tuner_project_cli.core.analysis import analyze
+from pid_tuner_project_cli.core.models import (
     DataSample,
     LLMSettings,
     OptimizationRun,
@@ -23,17 +23,17 @@ from pid_tuner_cli.core.models import (
     make_id,
     utc_now,
 )
-from pid_tuner_cli.core.optimization import (
+from pid_tuner_project_cli.core.optimization import (
     GaussianProcessSurrogate,
     phase_label_for_trial,
     score_metrics,
     select_candidate,
     update_profile_center,
 )
-from pid_tuner_cli.core.simulation import simulate_pid_response
-from pid_tuner_cli.core.tuning import build_heuristic_proposal
-from pid_tuner_cli.core.workspace import WorkspaceStore
-from pid_tuner_cli.errors import ValidationError
+from pid_tuner_project_cli.core.simulation import simulate_pid_response
+from pid_tuner_project_cli.core.tuning import build_heuristic_proposal
+from pid_tuner_project_cli.core.workspace import WorkspaceStore
+from pid_tuner_project_cli.errors import ValidationError
 
 
 class OptimizationService:

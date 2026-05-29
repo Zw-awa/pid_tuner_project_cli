@@ -1,4 +1,4 @@
-"""PID Tuner CLI package."""
+"""pid_tuner_project_cli package."""
 
 __all__ = ["__version__"]
 

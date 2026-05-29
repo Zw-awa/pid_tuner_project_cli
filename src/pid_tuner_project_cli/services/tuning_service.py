@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from pid_tuner_cli.adapters.llm_backend import propose_with_llm
-from pid_tuner_cli.core.analysis import analyze
-from pid_tuner_cli.core.protocol import format_pid_command
-from pid_tuner_cli.core.tuning import build_heuristic_proposal, mark_applied
-from pid_tuner_cli.core.workspace import WorkspaceStore
-from pid_tuner_cli.core.models import WorkspaceConfig, utc_now
+from pid_tuner_project_cli.adapters.llm_backend import propose_with_llm
+from pid_tuner_project_cli.core.analysis import analyze
+from pid_tuner_project_cli.core.protocol import format_pid_command
+from pid_tuner_project_cli.core.tuning import build_heuristic_proposal, mark_applied
+from pid_tuner_project_cli.core.workspace import WorkspaceStore
+from pid_tuner_project_cli.core.models import WorkspaceConfig, utc_now
 
 
 class TuningService:
