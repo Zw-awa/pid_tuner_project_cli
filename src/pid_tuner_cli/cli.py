@@ -12,6 +12,7 @@ from pid_tuner_cli.core.workspace import WorkspaceStore
 from pid_tuner_cli.errors import CLIError, UsageError
 from pid_tuner_cli.output import print_json, render_human
 from pid_tuner_cli.services.device_service import DeviceService
+from pid_tuner_cli.services.optimization_service import OptimizationService
 from pid_tuner_cli.services.report_service import ReportService
 from pid_tuner_cli.services.session_service import SessionService
 from pid_tuner_cli.services.trace_service import TraceService
@@ -113,6 +114,40 @@ def build_parser() -> argparse.ArgumentParser:
     tune_apply.add_argument("proposal_id")
     tune_apply.add_argument("--dry-run", action="store_true")
 
+    optimize = subparsers.add_parser("optimize", help="Run Bayesian PID optimization workflows")
+    optimize_sub = optimize.add_subparsers(dest="action", required=True)
+    optimize_run = optimize_sub.add_parser("run", help="Run a new optimization job")
+    optimize_run.add_argument("--profile", required=True)
+    optimize_run.add_argument(
+        "--mode",
+        choices=("bayes_only", "bayes_llm"),
+        default="bayes_only",
+    )
+    optimize_run.add_argument(
+        "--strategy",
+        choices=("standard_bo", "digit_hierarchical"),
+        default="standard_bo",
+    )
+    optimize_run.add_argument(
+        "--source",
+        choices=("simulate", "device"),
+        default="simulate",
+    )
+    optimize_run.add_argument("--iterations", type=int)
+    optimize_run.add_argument("--target", type=float, default=100.0)
+    optimize_run.add_argument("--duration", type=float, default=2.0)
+    optimize_run.add_argument("--dt", type=float, default=0.01)
+    optimize_run.add_argument("--noise-std", type=float, default=0.5)
+    optimize_run.add_argument("--seed", type=int, default=42)
+    optimize_run.add_argument(
+        "--live-view",
+        choices=("auto", "matplotlib", "none"),
+        default="auto",
+    )
+    optimize_sub.add_parser("list", help="List optimization runs")
+    optimize_show = optimize_sub.add_parser("show", help="Show a stored optimization run")
+    optimize_show.add_argument("run_id")
+
     session = subparsers.add_parser("session", help="Manage iterative tuning sessions")
     session_sub = session.add_subparsers(dest="action", required=True)
     session_sub.add_parser("list", help="List sessions")
@@ -213,6 +248,7 @@ def dispatch(args: argparse.Namespace, store: WorkspaceStore) -> tuple[str, Any]
     session_service = SessionService(store)
     device_service = DeviceService(store)
     report_service = ReportService(store)
+    optimization_service = OptimizationService(store)
 
     if args.group == "workspace":
         if args.action == "init":
@@ -309,6 +345,25 @@ def dispatch(args: argparse.Namespace, store: WorkspaceStore) -> tuple[str, Any]
             apply=args.apply,
             dry_run=args.dry_run,
             push_device=args.push_device,
+        )
+
+    if args.group == "optimize":
+        if args.action == "list":
+            return "optimize.list", optimization_service.list_runs()
+        if args.action == "show":
+            return "optimize.show", optimization_service.show_run(args.run_id)
+        return "optimize.run", optimization_service.run(
+            profile_id=args.profile,
+            mode=args.mode,
+            strategy=args.strategy,
+            source=args.source,
+            iterations=args.iterations,
+            target=args.target,
+            duration=args.duration,
+            dt=args.dt,
+            noise_std=args.noise_std,
+            seed=args.seed,
+            live_view=args.live_view,
         )
 
     if args.group == "device":

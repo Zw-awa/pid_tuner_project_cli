@@ -136,6 +136,62 @@ class TuningSettings:
 
 
 @dataclass(frozen=True)
+class OptimizationWeights:
+    overshoot: float = 0.30
+    settling_time: float = 0.25
+    steady_state_error: float = 0.20
+    rise_time: float = 0.10
+    oscillation: float = 0.05
+    mean_abs_error: float = 0.05
+    rms_error: float = 0.05
+    divergence_penalty: float = 4.0
+    saturation_penalty: float = 1.5
+    target_bonus: float = 0.5
+
+    @classmethod
+    def from_dict(cls, raw: dict[str, Any]) -> "OptimizationWeights":
+        return cls(
+            overshoot=float(raw.get("overshoot", 0.30)),
+            settling_time=float(raw.get("settling_time", 0.25)),
+            steady_state_error=float(raw.get("steady_state_error", 0.20)),
+            rise_time=float(raw.get("rise_time", 0.10)),
+            oscillation=float(raw.get("oscillation", 0.05)),
+            mean_abs_error=float(raw.get("mean_abs_error", 0.05)),
+            rms_error=float(raw.get("rms_error", 0.05)),
+            divergence_penalty=float(raw.get("divergence_penalty", 4.0)),
+            saturation_penalty=float(raw.get("saturation_penalty", 1.5)),
+            target_bonus=float(raw.get("target_bonus", 0.5)),
+        )
+
+
+@dataclass(frozen=True)
+class OptimizationSettings:
+    default_iterations: int = 12
+    random_seed_trials: int = 4
+    candidate_pool_size: int = 128
+    exploration_beta: float = 1.6
+    gp_noise: float = 1e-6
+    gp_length_scale: float = 0.35
+    phase_window: int = 3
+    save_iteration_snapshots: bool = True
+    weights: OptimizationWeights = field(default_factory=OptimizationWeights)
+
+    @classmethod
+    def from_dict(cls, raw: dict[str, Any]) -> "OptimizationSettings":
+        return cls(
+            default_iterations=int(raw.get("default_iterations", 12)),
+            random_seed_trials=int(raw.get("random_seed_trials", 4)),
+            candidate_pool_size=int(raw.get("candidate_pool_size", 128)),
+            exploration_beta=float(raw.get("exploration_beta", 1.6)),
+            gp_noise=float(raw.get("gp_noise", 1e-6)),
+            gp_length_scale=float(raw.get("gp_length_scale", 0.35)),
+            phase_window=int(raw.get("phase_window", 3)),
+            save_iteration_snapshots=bool(raw.get("save_iteration_snapshots", True)),
+            weights=OptimizationWeights.from_dict(raw.get("weights", {})),
+        )
+
+
+@dataclass(frozen=True)
 class Profile:
     id: str
     name: str
@@ -355,6 +411,153 @@ class SessionRecord:
 
 
 @dataclass(frozen=True)
+class OptimizationTrial:
+    id: str
+    index: int
+    params: PIDParams
+    candidate_source: str
+    strategy_phase: str
+    created_at: str
+    score: float
+    score_breakdown: dict[str, float]
+    metrics: PerformanceMetrics
+    trace_path: str
+    predicted_score: float | None = None
+    uncertainty: float | None = None
+    acquisition_score: float | None = None
+    is_best: bool = False
+    notes: str = ""
+    llm_explanation: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "index": self.index,
+            "params": self.params.to_dict(),
+            "candidate_source": self.candidate_source,
+            "strategy_phase": self.strategy_phase,
+            "created_at": self.created_at,
+            "score": self.score,
+            "score_breakdown": dict(self.score_breakdown),
+            "metrics": self.metrics.to_dict(),
+            "trace_path": self.trace_path,
+            "predicted_score": self.predicted_score,
+            "uncertainty": self.uncertainty,
+            "acquisition_score": self.acquisition_score,
+            "is_best": self.is_best,
+            "notes": self.notes,
+            "llm_explanation": self.llm_explanation,
+        }
+
+    @classmethod
+    def from_dict(cls, raw: dict[str, Any]) -> "OptimizationTrial":
+        return cls(
+            id=str(raw["id"]),
+            index=int(raw["index"]),
+            params=PIDParams.from_dict(raw["params"]),
+            candidate_source=str(raw["candidate_source"]),
+            strategy_phase=str(raw.get("strategy_phase", "")),
+            created_at=str(raw["created_at"]),
+            score=float(raw["score"]),
+            score_breakdown={
+                str(key): float(value)
+                for key, value in dict(raw.get("score_breakdown", {})).items()
+            },
+            metrics=PerformanceMetrics.from_dict(raw["metrics"]),
+            trace_path=str(raw["trace_path"]),
+            predicted_score=(
+                None
+                if raw.get("predicted_score") is None
+                else float(raw["predicted_score"])
+            ),
+            uncertainty=None if raw.get("uncertainty") is None else float(raw["uncertainty"]),
+            acquisition_score=(
+                None
+                if raw.get("acquisition_score") is None
+                else float(raw["acquisition_score"])
+            ),
+            is_best=bool(raw.get("is_best", False)),
+            notes=str(raw.get("notes", "")),
+            llm_explanation=str(raw.get("llm_explanation", "")),
+        )
+
+
+@dataclass(frozen=True)
+class OptimizationRun:
+    id: str
+    profile_id: str
+    mode: str
+    strategy: str
+    source: str
+    status: str
+    created_at: str
+    updated_at: str
+    iteration_budget: int
+    completed_iterations: int
+    baseline_pid: PIDParams
+    best_pid: PIDParams
+    best_score: float
+    best_metrics: dict[str, Any] | None
+    output_dir: str
+    live_view: str
+    source_config: dict[str, Any]
+    notes: list[str] = field(default_factory=list)
+    artifact_paths: dict[str, str] = field(default_factory=dict)
+    summary: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "profile_id": self.profile_id,
+            "mode": self.mode,
+            "strategy": self.strategy,
+            "source": self.source,
+            "status": self.status,
+            "created_at": self.created_at,
+            "updated_at": self.updated_at,
+            "iteration_budget": self.iteration_budget,
+            "completed_iterations": self.completed_iterations,
+            "baseline_pid": self.baseline_pid.to_dict(),
+            "best_pid": self.best_pid.to_dict(),
+            "best_score": self.best_score,
+            "best_metrics": dict(self.best_metrics) if self.best_metrics else None,
+            "output_dir": self.output_dir,
+            "live_view": self.live_view,
+            "source_config": dict(self.source_config),
+            "notes": list(self.notes),
+            "artifact_paths": dict(self.artifact_paths),
+            "summary": self.summary,
+        }
+
+    @classmethod
+    def from_dict(cls, raw: dict[str, Any]) -> "OptimizationRun":
+        return cls(
+            id=str(raw["id"]),
+            profile_id=str(raw["profile_id"]),
+            mode=str(raw["mode"]),
+            strategy=str(raw["strategy"]),
+            source=str(raw["source"]),
+            status=str(raw["status"]),
+            created_at=str(raw["created_at"]),
+            updated_at=str(raw["updated_at"]),
+            iteration_budget=int(raw["iteration_budget"]),
+            completed_iterations=int(raw.get("completed_iterations", 0)),
+            baseline_pid=PIDParams.from_dict(raw["baseline_pid"]),
+            best_pid=PIDParams.from_dict(raw["best_pid"]),
+            best_score=float(raw.get("best_score", 0.0)),
+            best_metrics=(
+                None if raw.get("best_metrics") is None else dict(raw["best_metrics"])
+            ),
+            output_dir=str(raw["output_dir"]),
+            live_view=str(raw.get("live_view", "auto")),
+            source_config=dict(raw.get("source_config", {})),
+            notes=list(raw.get("notes", [])),
+            artifact_paths=dict(raw.get("artifact_paths", {})),
+            summary=str(raw.get("summary", "")),
+        )
+
+
+@dataclass(frozen=True)
 class WorkspaceConfig:
     version: int = 1
     name: str = "PID Tuner Workspace"
@@ -363,6 +566,7 @@ class WorkspaceConfig:
     serial: SerialSettings = field(default_factory=SerialSettings)
     llm: LLMSettings = field(default_factory=LLMSettings)
     tuning: TuningSettings = field(default_factory=TuningSettings)
+    optimization: OptimizationSettings = field(default_factory=OptimizationSettings)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -373,6 +577,17 @@ class WorkspaceConfig:
             "serial": asdict(self.serial),
             "llm": asdict(self.llm),
             "tuning": asdict(self.tuning),
+            "optimization": {
+                "default_iterations": self.optimization.default_iterations,
+                "random_seed_trials": self.optimization.random_seed_trials,
+                "candidate_pool_size": self.optimization.candidate_pool_size,
+                "exploration_beta": self.optimization.exploration_beta,
+                "gp_noise": self.optimization.gp_noise,
+                "gp_length_scale": self.optimization.gp_length_scale,
+                "phase_window": self.optimization.phase_window,
+                "save_iteration_snapshots": self.optimization.save_iteration_snapshots,
+                "weights": asdict(self.optimization.weights),
+            },
         }
 
     @classmethod
@@ -385,4 +600,5 @@ class WorkspaceConfig:
             serial=SerialSettings.from_dict(raw.get("serial", {})),
             llm=LLMSettings.from_dict(raw.get("llm", {})),
             tuning=TuningSettings.from_dict(raw.get("tuning", {})),
+            optimization=OptimizationSettings.from_dict(raw.get("optimization", {})),
         )

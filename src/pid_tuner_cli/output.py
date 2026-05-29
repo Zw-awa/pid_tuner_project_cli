@@ -115,6 +115,41 @@ def render_human(command_key: str, payload: Any) -> None:
         print(f"generated proposals: {len(payload['generated_proposals'])}")
         return
 
+    if command_key == "optimize.list":
+        for item in payload:
+            print(
+                f"{item['id']}: profile={item['profile_id']} mode={item['mode']} "
+                f"strategy={item['strategy']} status={item['status']} "
+                f"iterations={item['completed_iterations']}/{item['iteration_budget']}"
+            )
+        return
+
+    if command_key == "optimize.run":
+        run = payload["run"]
+        print(f"run: {run['id']}")
+        print(f"profile: {run['profile_id']}")
+        print(f"mode: {run['mode']}")
+        print(f"strategy: {run['strategy']}")
+        print(f"status: {run['status']}")
+        print(f"iterations: {payload['trial_count']}")
+        print(f"best_pid: {run['best_pid']}")
+        print(f"best_score: {run['best_score']}")
+        print(f"output_dir: {payload['output_dir']}")
+        for key, value in run["artifact_paths"].items():
+            print(f"{key}: {value}")
+        return
+
+    if command_key == "optimize.show":
+        print(f"run: {payload['run']['id']}")
+        print(f"status: {payload['run']['status']}")
+        print(f"profile: {payload['run']['profile_id']}")
+        print(f"mode: {payload['run']['mode']}")
+        print(f"strategy: {payload['run']['strategy']}")
+        print(f"trials: {payload['trial_count']}")
+        print(f"best_pid: {payload['run']['best_pid']}")
+        print(f"output_dir: {payload['run']['output_dir']}")
+        return
+
     if command_key == "device.monitor":
         for item in payload:
             print(f"{item['type']}: loop={item['loop']} payload={item['payload']}")

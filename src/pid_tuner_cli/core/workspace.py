@@ -9,6 +9,8 @@ from typing import Any
 from pid_tuner_cli.core.analysis import parse_csv_data, write_csv_data
 from pid_tuner_cli.core.models import (
     DataSample,
+    OptimizationRun,
+    OptimizationTrial,
     ParamLimits,
     PIDParams,
     Profile,
@@ -98,6 +100,14 @@ class WorkspaceStore:
     def reports_dir(self) -> Path:
         return self.root / "reports"
 
+    @property
+    def optimization_runs_dir(self) -> Path:
+        return self.root / "optimization_runs"
+
+    @property
+    def output_dir(self) -> Path:
+        return self.root / "output"
+
     def exists(self) -> bool:
         return self.workspace_file.exists()
 
@@ -109,6 +119,8 @@ class WorkspaceStore:
             self.proposals_dir,
             self.sessions_dir,
             self.reports_dir,
+            self.optimization_runs_dir,
+            self.output_dir,
         ):
             directory.mkdir(parents=True, exist_ok=True)
 
@@ -148,6 +160,8 @@ class WorkspaceStore:
             "proposal_count": len(list(self.proposals_dir.glob("*.json"))),
             "session_count": len(list(self.sessions_dir.glob("*.json"))),
             "report_count": len(list(self.reports_dir.glob("*"))),
+            "optimization_run_count": len(list(self.optimization_runs_dir.glob("*.json"))),
+            "output_count": len(list(self.output_dir.glob("*"))),
         }
 
     def list_profiles(self) -> list[Profile]:
@@ -256,14 +270,70 @@ class WorkspaceStore:
             raise NotFoundError(
                 f"Session '{session_id}' does not exist.",
                 hint="Run `pid-tuner session list` to inspect available sessions.",
-            )
+        )
         return SessionRecord.from_dict(self._read_json(path))
+
+    def save_optimization_run(self, run: OptimizationRun) -> None:
+        self.require_initialized()
+        self._write_json(self.optimization_runs_dir / f"{run.id}.json", run.to_dict())
+
+    def list_optimization_runs(self) -> list[OptimizationRun]:
+        self.require_initialized()
+        items = [
+            OptimizationRun.from_dict(self._read_json(path))
+            for path in self.optimization_runs_dir.glob("*.json")
+        ]
+        return sorted(items, key=lambda item: item.created_at)
+
+    def get_optimization_run(self, run_id: str) -> OptimizationRun:
+        path = self.optimization_runs_dir / f"{run_id}.json"
+        if not path.exists():
+            raise NotFoundError(
+                f"Optimization run '{run_id}' does not exist.",
+                hint="Run `pid-tuner optimize list` to inspect available runs.",
+            )
+        return OptimizationRun.from_dict(self._read_json(path))
+
+    def output_run_dir(self, run_id: str) -> Path:
+        self.require_initialized()
+        path = self.output_dir / run_id
+        path.mkdir(parents=True, exist_ok=True)
+        return path
+
+    def save_optimization_trials(
+        self,
+        run_id: str,
+        trials: list[OptimizationTrial],
+    ) -> Path:
+        self.require_initialized()
+        path = self.output_run_dir(run_id) / "trials.json"
+        payload = {"run_id": run_id, "trials": [trial.to_dict() for trial in trials]}
+        self._write_json(path, payload)
+        return path
+
+    def load_optimization_trials(self, run_id: str) -> list[OptimizationTrial]:
+        path = self.output_run_dir(run_id) / "trials.json"
+        if not path.exists():
+            return []
+        payload = self._read_json(path)
+        return [OptimizationTrial.from_dict(item) for item in payload.get("trials", [])]
 
     def write_report(self, name: str, content: str) -> Path:
         self.require_initialized()
         path = self.reports_dir / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
+        return path
+
+    def write_output_text(self, run_id: str, name: str, content: str) -> Path:
+        path = self.output_run_dir(run_id) / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+        return path
+
+    def write_output_json(self, run_id: str, name: str, payload: dict[str, Any]) -> Path:
+        path = self.output_run_dir(run_id) / name
+        self._write_json(path, payload)
         return path
 
     def _read_json(self, path: Path) -> dict[str, Any]:

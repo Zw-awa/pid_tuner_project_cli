@@ -117,3 +117,47 @@ class CLISubprocessTests(unittest.TestCase):
         )
         self.assertEqual(export_payload["data"]["saved_to"], str(export_path))
         self.assertTrue(export_path.exists())
+
+    def test_optimize_run_and_show(self) -> None:
+        self.run_cli("workspace", "init")
+        run_payload = self.run_cli(
+            "optimize",
+            "run",
+            "--profile",
+            "speed",
+            "--mode",
+            "bayes_only",
+            "--strategy",
+            "standard_bo",
+            "--iterations",
+            "4",
+            "--live-view",
+            "none",
+        )
+        run_id = run_payload["data"]["run"]["id"]
+        output_dir = Path(run_payload["data"]["output_dir"])
+
+        self.assertEqual(run_payload["data"]["run"]["status"], "completed")
+        self.assertTrue((output_dir / "dashboard.json").exists())
+        self.assertTrue((output_dir / "report.html").exists())
+        self.assertTrue((output_dir / "summary.json").exists())
+        self.assertTrue((output_dir / "trials.json").exists())
+
+        list_payload = self.run_cli("optimize", "list")
+        self.assertEqual(len(list_payload["data"]), 1)
+        show_payload = self.run_cli("optimize", "show", run_id)
+        self.assertEqual(show_payload["data"]["run"]["id"], run_id)
+        self.assertEqual(show_payload["data"]["trial_count"], 4)
+
+    def test_optimize_device_source_not_yet_supported(self) -> None:
+        self.run_cli("workspace", "init")
+        payload = self.run_cli(
+            "optimize",
+            "run",
+            "--profile",
+            "speed",
+            "--source",
+            "device",
+            expect_code=5,
+        )
+        self.assertEqual(payload["error"]["kind"], "validation_error")

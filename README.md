@@ -7,7 +7,7 @@
 [![Status](https://img.shields.io/badge/Status-Alpha-orange.svg)](#)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-black.svg)](#supported-platforms)
 
-PID Tuner CLI is a workspace-first command-line tool for PID tuning, experiment tracking, serial device interaction, and repeatable tuning sessions.
+PID Tuner CLI is a workspace-first command-line tool for PID tuning, experiment tracking, serial device interaction, repeatable tuning sessions, and Bayesian optimization runs with live visualization.
 
 It is built for engineers who want a practical way to move from raw traces to parameter proposals without losing context, safety, or reproducibility.
 
@@ -17,6 +17,7 @@ It is built for engineers who want a practical way to move from raw traces to pa
 - Safe by default: key write actions support `--dry-run` before touching profiles or devices.
 - Automation-friendly: high-value commands support `--json` for scripts and tooling.
 - Flexible tuning path: use the built-in heuristic backend first, then enable an LLM backend when needed.
+- Optimization-first workflow: run `bayes_only` or `bayes_llm` search jobs and watch progress in a live `matplotlib` view.
 - Hardware-aware: serial utilities are included for probing, monitoring, capturing, and sending PID values.
 
 ## Quick Start
@@ -28,6 +29,7 @@ pid-tuner trace simulate --profile speed --count 1
 pid-tuner trace list
 pid-tuner tune propose <trace-id>
 pid-tuner tune apply <proposal-id> --dry-run
+pid-tuner optimize run --profile speed --mode bayes_only --iterations 8
 ```
 
 If you need LLM and serial integrations:
@@ -48,7 +50,7 @@ Core functionality only requires Python 3.10+.
 
 Serial features require `pyserial`.
 
-LLM-backed proposal generation requires the `openai` package and a compatible API key.
+LLM-backed proposal generation and `bayes_llm` optimization mode require the `openai` package and a compatible API key.
 
 ## When to Use
 
@@ -57,6 +59,7 @@ Use PID Tuner CLI when you want to:
 - organize PID experiments as repeatable workspace data instead of ad-hoc files
 - compare multiple traces before changing controller parameters
 - generate tuning proposals from simulation, imported CSV traces, or captured device data
+- run Bayesian optimization with live progress visualization and archived output artifacts
 - iterate safely with previewable writes and machine-readable output
 - integrate PID tuning into scripts, test benches, or lightweight lab workflows
 
@@ -69,6 +72,9 @@ It is especially useful when you need a single CLI that covers both offline anal
 - CSV trace import, simulation, listing, preview, and analysis
 - Heuristic proposal generation out of the box
 - Optional LLM proposal backend
+- Bayesian optimization runs with `bayes_only` and `bayes_llm` modes
+- Realtime `matplotlib` monitoring during optimization runs
+- Per-run `output/<run-id>` artifacts: JSON, HTML report, PNG snapshots, and per-trial traces
 - Iterative tuning sessions with multiple cycles
 - Serial device commands for probe, monitor, capture, and send-pid
 - JSON output for automation
@@ -82,6 +88,7 @@ It is especially useful when you need a single CLI that covers both offline anal
 - simulate a response trace before touching hardware
 - import measured CSV data and analyze control quality
 - generate proposals and preview serial commands
+- run a live optimization job and review the resulting artifact bundle
 - run multi-cycle tuning sessions
 - capture live traces from a serial device
 - export tuned values as C macros or structs
@@ -93,8 +100,9 @@ It is especially useful when you need a single CLI that covers both offline anal
 3. Produce a trace by importing CSV, simulating a loop, or capturing from a device.
 4. Analyze the trace and calculate control metrics.
 5. Generate a proposal using the heuristic backend or an optional LLM backend.
-6. Review or apply the proposal, optionally pushing values to hardware.
-7. Store the full flow as trace, proposal, session, and report data for later inspection.
+6. Run `optimize` for live Bayesian search when you want iterative exploration instead of a single proposal.
+7. Review or apply the proposal, optionally pushing values to hardware.
+8. Store the full flow as trace, proposal, session, optimization run, and report data for later inspection.
 
 ## Project Structure
 
@@ -125,6 +133,7 @@ project-root/
 | `analyze` | Analyze stored traces or raw CSV files |
 | `tune` | Generate, inspect, and apply tuning proposals |
 | `session` | Run repeatable multi-step tuning workflows |
+| `optimize` | Run Bayesian optimization with live monitoring and per-run artifacts |
 | `device` | Probe serial ports, monitor traffic, capture traces, send PID values |
 | `report` | Summarize traces or sessions and export C code |
 
@@ -147,6 +156,16 @@ Automation-friendly JSON flow:
 pid-tuner --json workspace status
 pid-tuner --json analyze trace <trace-id>
 pid-tuner --json tune propose <trace-id>
+```
+
+Optimization flow with live view:
+
+```bash
+pid-tuner workspace init
+pid-tuner optimize run --profile speed --mode bayes_only --strategy standard_bo --iterations 12
+pid-tuner optimize run --profile speed --mode bayes_llm --strategy digit_hierarchical --iterations 12
+pid-tuner optimize list
+pid-tuner optimize show <run-id>
 ```
 
 ## Installation & Usage
@@ -211,6 +230,14 @@ pid-tuner session start --profile speed --source simulate
 pid-tuner session iterate <session-id> --cycles 3 --apply
 ```
 
+Run Bayesian optimization:
+
+```bash
+pid-tuner optimize run --profile speed --mode bayes_only --iterations 12
+pid-tuner optimize run --profile speed --mode bayes_llm --strategy digit_hierarchical --iterations 12
+pid-tuner optimize list
+```
+
 Use a device:
 
 ```bash
@@ -234,7 +261,27 @@ Bash:
 ```bash
 export DEEPSEEK_API_KEY="your_key"
 pid-tuner tune propose <trace-id> --backend llm
+pid-tuner optimize run --profile speed --mode bayes_llm --iterations 12
 ```
+
+## Optimization Output
+
+Each optimization run writes a dedicated artifact bundle to:
+
+```text
+.pid-tuner-workspace/output/<run-id>/
+```
+
+Typical contents:
+
+- `dashboard.json`: structured data for charts, trial history, and GP slices
+- `report.html`: standalone report page
+- `summary.json`: best PID, best score, and run summary
+- `trials.json`: full per-trial log
+- `live_snapshot.png`: latest saved live figure snapshot
+- `trace_001.csv`, `trace_002.csv`, ...: response traces for each trial
+
+By default, `optimize run` opens a realtime `matplotlib` window. Use `--live-view none` when running headless.
 
 ## Additional Notes
 
@@ -242,6 +289,7 @@ pid-tuner tune propose <trace-id> --backend llm
 - Runtime workspaces and temporary test output are ignored by Git.
 - `--dry-run` is available on selected write operations for safer review.
 - `--json` is recommended for scripts and external tooling.
+- `optimize run` v1 currently supports `--source simulate`; device optimization is intentionally reserved for a later guarded implementation.
 
 ## Documentation
 

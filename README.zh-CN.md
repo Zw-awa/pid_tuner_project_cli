@@ -7,7 +7,7 @@
 [![Status](https://img.shields.io/badge/Status-Alpha-orange.svg)](#)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-black.svg)](#支持的平台)
 
-PID Tuner CLI 是一个以 workspace 为核心的 PID 调参命令行工具，覆盖参数配置、trace 管理、性能分析、调参 proposal、session 编排、串口设备交互和结果导出。
+PID Tuner CLI 是一个以 workspace 为核心的 PID 调参命令行工具，覆盖参数配置、trace 管理、性能分析、调参 proposal、session 编排、串口设备交互、贝叶斯优化运行和结果导出。
 
 它适合希望把调参流程做得更清晰、更可复现、更便于自动化的工程师和开发者。
 
@@ -17,6 +17,7 @@ PID Tuner CLI 是一个以 workspace 为核心的 PID 调参命令行工具，�
 - 默认更安全：关键写操作支持 `--dry-run`
 - 方便自动化：高价值命令支持 `--json`
 - 可渐进使用：默认先用 heuristic 后端，需要时再启用 LLM
+- 支持优化工作流：可运行 `bayes_only` / `bayes_llm`，并用实时 `matplotlib` 查看搜索过程
 - 面向设备实验：内置串口探测、监听、采样和 PID 下发能力
 
 ## Quick Start
@@ -28,6 +29,7 @@ pid-tuner trace simulate --profile speed --count 1
 pid-tuner trace list
 pid-tuner tune propose <trace-id>
 pid-tuner tune apply <proposal-id> --dry-run
+pid-tuner optimize run --profile speed --mode bayes_only --iterations 8
 ```
 
 如果你需要 LLM 和串口功能：
@@ -48,7 +50,7 @@ python -m pip install -e ".[llm,device]"
 
 串口功能依赖 `pyserial`。
 
-LLM proposal 功能依赖 `openai` 包和兼容的 API key。
+LLM proposal 功能和 `bayes_llm` 优化模式依赖 `openai` 包和兼容的 API key。
 
 ## 什么时候适合使用？
 
@@ -57,6 +59,7 @@ LLM proposal 功能依赖 `openai` 包和兼容的 API key。
 - 用结构化 workspace 管理 PID 调参过程，而不是零散脚本和文件
 - 先分析 trace，再决定是否改 PID 参数
 - 同时支持仿真、CSV 导入和串口采样三类输入
+- 支持带实时可视化的贝叶斯优化，并将产物归档到 output 目录
 - 在自动化脚本里获取稳定的 JSON 输出
 - 用 session 的方式反复迭代，而不是手工记参数历史
 
@@ -67,6 +70,9 @@ LLM proposal 功能依赖 `openai` 包和兼容的 API key。
 - trace 导入、仿真、浏览和分析
 - 默认启发式调参 proposal
 - 可选 LLM proposal backend
+- 贝叶斯优化模式：`bayes_only`、`bayes_llm`
+- 优化过程实时 `matplotlib` 监看
+- 每个 run 都会产出 `output/<run-id>` 工件包：JSON、HTML、PNG、CSV
 - 多轮 tuning session
 - 串口设备命令：`probe`、`monitor`、`capture`、`send-pid`
 - `--json` 机器可读输出
@@ -80,6 +86,7 @@ LLM proposal 功能依赖 `openai` 包和兼容的 API key。
 - 先用仿真验证调参流程
 - 导入实测 CSV 数据并分析控制效果
 - 生成 proposal 并预览串口指令
+- 运行实时优化任务并回看完整工件包
 - 启动多轮 session 进行迭代调参
 - 从串口设备抓取 trace
 - 将参数导出为嵌入式 C 宏或结构体
@@ -91,8 +98,9 @@ LLM proposal 功能依赖 `openai` 包和兼容的 API key。
 3. 通过导入 CSV、仿真或串口采样生成 trace。
 4. 对 trace 做指标分析。
 5. 使用 heuristic 或 LLM backend 生成调参 proposal。
-6. 审查 proposal，按需应用到 profile 或设备。
-7. 把 trace、proposal、session、report 全部保存下来，便于追踪和复现。
+6. 当你需要多轮探索时，运行 `optimize` 做实时贝叶斯搜索。
+7. 审查 proposal，按需应用到 profile 或设备。
+8. 把 trace、proposal、session、optimization run、report 全部保存下来，便于追踪和复现。
 
 ## 项目结构
 
@@ -123,6 +131,7 @@ project-root/
 | `analyze` | 分析已保存 trace 或原始 CSV |
 | `tune` | 生成、查看和应用 proposal |
 | `session` | 执行可复现的多步调参流程 |
+| `optimize` | 运行带实时监看的贝叶斯优化并输出完整工件 |
 | `device` | 探测串口、监听消息、采样 trace、发送 PID |
 | `report` | 汇总 trace/session 并导出 C 代码 |
 
@@ -145,6 +154,16 @@ pid-tuner tune apply <proposal-id> --dry-run
 pid-tuner --json workspace status
 pid-tuner --json analyze trace <trace-id>
 pid-tuner --json tune propose <trace-id>
+```
+
+优化流程示例：
+
+```bash
+pid-tuner workspace init
+pid-tuner optimize run --profile speed --mode bayes_only --strategy standard_bo --iterations 12
+pid-tuner optimize run --profile speed --mode bayes_llm --strategy digit_hierarchical --iterations 12
+pid-tuner optimize list
+pid-tuner optimize show <run-id>
 ```
 
 ## Installation & Usage
@@ -209,6 +228,14 @@ pid-tuner session start --profile speed --source simulate
 pid-tuner session iterate <session-id> --cycles 3 --apply
 ```
 
+运行贝叶斯优化：
+
+```bash
+pid-tuner optimize run --profile speed --mode bayes_only --iterations 12
+pid-tuner optimize run --profile speed --mode bayes_llm --strategy digit_hierarchical --iterations 12
+pid-tuner optimize list
+```
+
 连接设备：
 
 ```bash
@@ -232,7 +259,27 @@ Bash:
 ```bash
 export DEEPSEEK_API_KEY="your_key"
 pid-tuner tune propose <trace-id> --backend llm
+pid-tuner optimize run --profile speed --mode bayes_llm --iterations 12
 ```
+
+## 优化输出目录
+
+每次 `optimize run` 都会把产物写到：
+
+```text
+.pid-tuner-workspace/output/<run-id>/
+```
+
+典型内容包括：
+
+- `dashboard.json`：图表数据、trial 历史、GP 切片数据
+- `report.html`：独立可打开的报告页
+- `summary.json`：最佳 PID、最佳分数和运行摘要
+- `trials.json`：完整试验记录表
+- `live_snapshot.png`：最新实时图快照
+- `trace_001.csv`、`trace_002.csv` 等：每轮候选参数的响应数据
+
+默认情况下，`optimize run` 会打开一个实时 `matplotlib` 窗口。如果在无界面环境下运行，可以加 `--live-view none`。
 
 ## 补充说明
 
@@ -240,6 +287,7 @@ pid-tuner tune propose <trace-id> --backend llm
 - 运行期 workspace 和测试临时目录默认被 Git 忽略
 - 对敏感写操作建议先使用 `--dry-run`
 - 做自动化集成时建议优先使用 `--json`
+- `optimize run` 第一版当前只支持 `--source simulate`，设备优化会在后续补带安全边界的实现
 
 ## 文档
 
