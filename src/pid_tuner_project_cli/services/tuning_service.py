@@ -10,6 +10,7 @@ from pid_tuner_project_cli.core.protocol import format_pid_command
 from pid_tuner_project_cli.core.tuning import build_heuristic_proposal, mark_applied
 from pid_tuner_project_cli.core.workspace import WorkspaceStore
 from pid_tuner_project_cli.core.models import WorkspaceConfig, utc_now
+from pid_tuner_project_cli.errors import TuningError
 
 
 class TuningService:
@@ -24,7 +25,7 @@ class TuningService:
             trace = self.store.get_trace(trace_id)
             profile = self.store.get_profile(trace.profile_id)
             samples = self.store.load_trace_samples(trace_id)
-            metrics = analyze(samples)
+            metrics = analyze(samples, output_limits=profile.output_limits)
             if selected_backend == "llm":
                 proposal = propose_with_llm(
                     profile=profile,
@@ -62,6 +63,24 @@ class TuningService:
     def apply(self, proposal_id: str, *, dry_run: bool = False) -> dict[str, object]:
         proposal = self.store.get_proposal(proposal_id)
         profile = self.store.get_profile(proposal.profile_id)
+        if proposal.applied:
+            raise TuningError(
+                f"Proposal '{proposal.id}' 已经应用过，不能重复应用。",
+                hint="重新采集 trace 并生成新的 proposal。",
+            )
+        if profile.pid != proposal.current_pid:
+            raise TuningError(
+                "当前 profile PID 已发生变化，这条 proposal 已过期。",
+                hint="不要覆盖较新的参数；请基于最新 profile 重新分析并生成 proposal。",
+                details={
+                    "profile_pid": profile.pid.to_dict(),
+                    "proposal_base_pid": proposal.current_pid.to_dict(),
+                },
+            )
+        if profile.limits.clamp(proposal.proposed_pid) != proposal.proposed_pid:
+            raise TuningError(
+                "Proposal 中的 PID 超出当前 profile 参数边界，已拒绝应用。"
+            )
         updated_profile = replace(profile, pid=proposal.proposed_pid, updated_at=utc_now())
 
         payload = {

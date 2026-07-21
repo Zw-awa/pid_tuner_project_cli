@@ -288,6 +288,7 @@ def update_profile_center(
         targets=profile.targets,
         created_at=profile.created_at,
         updated_at=profile.updated_at,
+        output_limits=profile.output_limits,
     )
 
 

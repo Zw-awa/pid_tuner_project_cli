@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
+import math
 from typing import Any
 from uuid import uuid4
 
@@ -201,16 +202,34 @@ class Profile:
     targets: TargetMetrics
     created_at: str = field(default_factory=utc_now)
     updated_at: str = field(default_factory=utc_now)
+    output_limits: tuple[float, float] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         raw = asdict(self)
         raw["pid"] = self.pid.to_dict()
         raw["limits"] = asdict(self.limits)
         raw["targets"] = asdict(self.targets)
+        raw["output_limits"] = (
+            list(self.output_limits) if self.output_limits is not None else None
+        )
         return raw
 
     @classmethod
     def from_dict(cls, raw: dict[str, Any]) -> "Profile":
+        output_limits_raw = raw.get("output_limits")
+        output_limits = None
+        if output_limits_raw is not None:
+            if not isinstance(output_limits_raw, (list, tuple)) or len(output_limits_raw) != 2:
+                raise ValueError("profile output_limits must contain exactly two values")
+            output_limits = (
+                float(output_limits_raw[0]),
+                float(output_limits_raw[1]),
+            )
+            if (
+                not all(math.isfinite(value) for value in output_limits)
+                or output_limits[0] >= output_limits[1]
+            ):
+                raise ValueError("profile output_limits must be ordered min, max")
         return cls(
             id=str(raw["id"]),
             name=str(raw["name"]),
@@ -220,6 +239,7 @@ class Profile:
             targets=TargetMetrics.from_dict(raw["targets"]),
             created_at=str(raw.get("created_at", utc_now())),
             updated_at=str(raw.get("updated_at", utc_now())),
+            output_limits=output_limits,
         )
 
 
@@ -301,6 +321,7 @@ class PerformanceMetrics:
             and self.settling_time_s <= targets.max_settling_time_s
             and self.steady_state_error_pct <= targets.max_sse_pct
             and not self.is_diverging
+            and not self.is_saturated
         )
 
 

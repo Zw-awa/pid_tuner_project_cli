@@ -36,6 +36,7 @@ def default_profiles() -> list[Profile]:
             targets=TargetMetrics(5.0, 0.5, 1.0),
             created_at=now,
             updated_at=now,
+            output_limits=(-100.0, 100.0),
         ),
         Profile(
             id="steering",

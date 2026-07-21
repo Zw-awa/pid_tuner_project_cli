@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 
-from pid_tuner_project_cli.core.analysis import analyze
+from pid_tuner_project_cli.core.analysis import DataQualityError, analyze, parse_csv_data
 from pid_tuner_project_cli.core.models import (
     OptimizationSettings,
     OptimizationTrial,
@@ -21,6 +22,61 @@ from pid_tuner_project_cli.core.tuning import build_heuristic_proposal, validate
 
 
 class CoreDomainTests(unittest.TestCase):
+    def test_invalid_error_fixture_is_rejected(self) -> None:
+        fixture = Path(__file__).parent / "fixtures" / "traces" / "invalid_error.csv"
+        with self.assertRaisesRegex(DataQualityError, "target - actual"):
+            analyze(parse_csv_data(fixture))
+
+    def test_profile_output_limits_round_trip(self) -> None:
+        profile = Profile(
+            id="test",
+            name="Test",
+            description="",
+            pid=PIDParams(1.0, 0.1, 0.05),
+            limits=ParamLimits(0.1, 10.0, 0.0, 10.0, 0.0, 10.0),
+            targets=TargetMetrics(5.0, 0.5, 1.0),
+            output_limits=(-1000.0, 1000.0),
+        )
+        restored = Profile.from_dict(profile.to_dict())
+        self.assertEqual(restored.output_limits, (-1000.0, 1000.0))
+
+    def test_simulation_respects_profile_output_limits(self) -> None:
+        samples = simulate_pid_response(
+            PIDParams(10.0, 1.0, 1.0),
+            output_limits=(-20.0, 20.0),
+        )
+        self.assertTrue(all(-20.0 <= sample.output <= 20.0 for sample in samples))
+
+    def test_analysis_rejects_insufficient_and_invalid_samples(self) -> None:
+        with self.assertRaisesRegex(DataQualityError, "insufficient samples"):
+            analyze([])
+
+        samples = simulate_pid_response(PIDParams(1.0, 0.1, 0.05))
+        samples[5] = type(samples[5])(
+            timestamp=samples[5].timestamp,
+            target=samples[5].target,
+            actual=samples[5].actual,
+            error=float("nan"),
+            output=samples[5].output,
+        )
+        with self.assertRaisesRegex(DataQualityError, "NaN"):
+            analyze(samples)
+
+    def test_saturation_prevents_target_match(self) -> None:
+        samples = simulate_pid_response(PIDParams(1.0, 0.1, 0.05))
+        saturated = [
+            type(sample)(
+                timestamp=sample.timestamp,
+                target=sample.target,
+                actual=sample.actual,
+                error=sample.error,
+                output=1.0,
+            )
+            for sample in samples
+        ]
+        metrics = analyze(saturated, output_limits=(-1.0, 1.0))
+        self.assertTrue(metrics.is_saturated)
+        self.assertFalse(metrics.meets_targets(TargetMetrics(1e9, 1e9, 1e9)))
     def test_simulation_and_analysis_produce_metrics(self) -> None:
         samples = simulate_pid_response(PIDParams(1.0, 0.1, 0.05))
         metrics = analyze(samples)

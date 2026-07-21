@@ -16,7 +16,11 @@ class ReportService:
         items = []
         for trace_id in trace_ids:
             trace = self.store.get_trace(trace_id)
-            metrics = analyze(self.store.load_trace_samples(trace_id))
+            profile = self.store.get_profile(trace.profile_id)
+            metrics = analyze(
+                self.store.load_trace_samples(trace_id),
+                output_limits=profile.output_limits,
+            )
             items.append(
                 {
                     "trace": trace.to_dict(),

@@ -12,9 +12,67 @@ def print_json(payload: dict[str, Any]) -> None:
 
 
 def render_human(command_key: str, payload: Any) -> None:
-    if command_key in {"workspace.init", "workspace.status", "workspace.doctor"}:
+    if command_key == "workspace.init":
+        print("工作区已就绪。")
+        print(f"位置: {payload['root']}")
+        print(f"预置 profile: {', '.join(item['id'] for item in payload['profiles'])}")
+        print("下一步: pid-tuner quickstart")
+        return
+
+    if command_key == "workspace.status":
         for key, value in payload.items():
             print(f"{key}: {value}")
+        return
+
+    if command_key == "workspace.doctor":
+        print(f"环境状态: {payload['overall']}")
+        print(f"工作区: {payload['root']}")
+        for item in payload["checks"]:
+            symbol = {"ok": "[OK]", "warning": "[提示]", "error": "[需处理]"}[item["status"]]
+            print(f"{symbol} {item['message']}")
+            if item.get("hint"):
+                print(f"       {item['hint']}")
+        print("建议下一步:")
+        for command in payload["next_steps"]:
+            print(f"  {command}")
+        return
+
+    if command_key == "quickstart":
+        print("快速体验已完成：仿真 -> 数据分析 -> 启发式参数建议。")
+        print(f"工作区: {payload['workspace']}")
+        print(f"profile: {payload['profile']}")
+        print(f"trace: {payload['trace']['id']}")
+        print(f"proposal: {payload['proposal']['id']}")
+        metrics = payload["metrics"]
+        print(
+            "指标: "
+            f"超调={metrics['overshoot_pct']:.3f}% "
+            f"调节时间={metrics['settling_time_s']:.3f}s "
+            f"稳态误差={metrics['steady_state_error_pct']:.3f}% "
+            f"饱和={metrics['is_saturated']}"
+        )
+        print(f"当前 PID: {payload['proposal']['current_pid']}")
+        print(f"建议 PID: {payload['proposal']['proposed_pid']}")
+        print(f"说明: {payload['proposal']['reason']}")
+        print(f"安全提示: {payload['safety_note']}")
+        print("下一步可以运行:")
+        for command in payload["next_steps"]:
+            print(f"  {command}")
+        return
+
+    if command_key in {"config.show", "config.serial"}:
+        if command_key == "config.serial":
+            print("默认串口配置已保存。")
+        print_json(payload)
+        return
+
+    if command_key == "device.ports":
+        if not payload:
+            print("没有检测到串口。请检查驱动、数据线和设备管理器。")
+            return
+        for item in payload:
+            description = f" | {item['description']}" if item["description"] else ""
+            print(f"{item['device']}{description}")
         return
 
     if command_key == "profile.list":
@@ -152,7 +210,33 @@ def render_human(command_key: str, payload: Any) -> None:
 
     if command_key == "device.monitor":
         for item in payload:
-            print(f"{item['type']}: loop={item['loop']} payload={item['payload']}")
+            validity = "" if item.get("valid", True) else " [格式无效]"
+            print(
+                f"{item['type']}: loop={item['loop']} "
+                f"request={item.get('request_id')} payload={item['payload']}{validity}"
+            )
+        return
+
+    if command_key == "device.verify":
+        print(f"设备验证结果: {payload['overall']}")
+        print(f"profile: {payload['profile']}")
+        for item in payload["checks"]:
+            symbol = {
+                "ok": "[OK]",
+                "warning": "[提示]",
+                "not_tested": "[未测试]",
+            }[item["status"]]
+            print(f"{symbol} {item['message']}")
+        inspection = payload["inspection"]
+        print(
+            f"采样: {inspection['valid_samples']} 个，"
+            f"时间 {inspection['first_timestamp']:.3f} -> "
+            f"{inspection['last_timestamp']:.3f}s"
+        )
+        if inspection["sample_rate_hz"] is not None:
+            print(f"估算采样率: {inspection['sample_rate_hz']:.2f} Hz")
+        print(f"协议 v2 写入确认: {payload['protocol_v2_confirmed']}")
+        print(f"安全提示: {payload['safety_note']}")
         return
 
     if command_key in {"device.probe", "device.capture", "device.send-pid", "report.session"}:

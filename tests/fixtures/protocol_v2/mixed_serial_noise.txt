@@ -1,0 +1,5 @@
+booting...
+INFO:READY:steering:control=10ms,telemetry=100ms,demo=1
+DATA:steering:0.100,0.000,0.000,0.000,0.000
+DATA:speed:not,a,valid,data,line
+debug value=42

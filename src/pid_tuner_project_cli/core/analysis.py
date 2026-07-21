@@ -12,6 +12,10 @@ from pid_tuner_project_cli.core.models import DataSample, PerformanceMetrics
 CSV_HEADER = ["timestamp", "target", "actual", "error", "output"]
 
 
+class DataQualityError(ValueError):
+    """Raised when a trace is unsafe or meaningless to analyze."""
+
+
 def parse_csv_data(
     filepath: str | Path,
     *,
@@ -49,21 +53,13 @@ def analyze(
     *,
     settling_band_pct: float = 2.0,
     output_limits: tuple[float, float] | None = None,
+    min_samples: int = 10,
 ) -> PerformanceMetrics:
-    if len(samples) < 3:
-        return PerformanceMetrics(
-            overshoot_pct=0.0,
-            settling_time_s=0.0,
-            steady_state_error_pct=0.0,
-            rise_time_s=0.0,
-            oscillation_count=0,
-            peak_error=0.0,
-            mean_abs_error=0.0,
-            rms_error=0.0,
-            is_diverging=False,
-            is_saturated=False,
-            data_points=len(samples),
-        )
+    validate_trace(
+        samples,
+        min_samples=min_samples,
+        output_limits=output_limits,
+    )
 
     timestamps = [sample.timestamp for sample in samples]
     targets = [sample.target for sample in samples]
@@ -119,6 +115,59 @@ def analyze(
         is_saturated=is_saturated,
         data_points=len(samples),
     )
+
+
+def validate_trace(
+    samples: list[DataSample],
+    *,
+    min_samples: int = 10,
+    max_gap_ratio: float = 5.0,
+    error_tolerance: float = 1e-4,
+    output_limits: tuple[float, float] | None = None,
+) -> None:
+    if len(samples) < min_samples:
+        raise DataQualityError(
+            f"insufficient samples: got {len(samples)}, need at least {min_samples}"
+        )
+
+    for sample in samples:
+        values = (
+            sample.timestamp,
+            sample.target,
+            sample.actual,
+            sample.error,
+            sample.output,
+        )
+        if not all(math.isfinite(value) for value in values):
+            raise DataQualityError("trace contains NaN or infinite values")
+
+    intervals = [
+        samples[index].timestamp - samples[index - 1].timestamp
+        for index in range(1, len(samples))
+    ]
+    if any(interval <= 0.0 for interval in intervals):
+        raise DataQualityError("timestamps must be strictly increasing")
+    ordered = sorted(intervals)
+    middle = len(ordered) // 2
+    if len(ordered) % 2:
+        median_interval = ordered[middle]
+    else:
+        median_interval = (ordered[middle - 1] + ordered[middle]) / 2.0
+    if max(intervals) > median_interval * max_gap_ratio:
+        raise DataQualityError("trace contains a sampling gap larger than the allowed ratio")
+
+    for index, sample in enumerate(samples):
+        expected = sample.target - sample.actual
+        tolerance = max(error_tolerance, abs(expected) * error_tolerance)
+        if abs(sample.error - expected) > tolerance:
+            raise DataQualityError(
+                f"sample {index} error field does not equal target - actual"
+            )
+
+    if output_limits is not None:
+        out_min, out_max = output_limits
+        if not math.isfinite(out_min) or not math.isfinite(out_max) or out_min >= out_max:
+            raise DataQualityError("output limits must be finite and ordered")
 
 
 def summarize_samples(samples: list[DataSample], *, max_rows: int = 20) -> str:

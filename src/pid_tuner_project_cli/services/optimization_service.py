@@ -143,6 +143,7 @@ class OptimizationService:
                 dt=dt,
                 noise_std=noise_std,
                 seed=seed + iteration_index,
+                output_limits=profile.output_limits,
             )
             trace_name = f"trace_{iteration_index + 1:03d}.csv"
             self.store.write_output_text(
@@ -151,7 +152,7 @@ class OptimizationService:
                 _samples_to_csv(samples),
             )
 
-            metrics = analyze(samples)
+            metrics = analyze(samples, output_limits=profile.output_limits)
             score, breakdown = score_metrics(
                 metrics,
                 profile.targets,

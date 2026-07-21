@@ -8,6 +8,7 @@ from pid_tuner_project_cli.core.analysis import analyze, metrics_lines, parse_cs
 from pid_tuner_project_cli.core.models import TraceRecord, make_id
 from pid_tuner_project_cli.core.simulation import simulate_pid_response
 from pid_tuner_project_cli.core.workspace import WorkspaceStore
+from pid_tuner_project_cli.errors import ValidationError
 
 
 class TraceService:
@@ -50,6 +51,8 @@ class TraceService:
         seed: int = 42,
     ) -> list[TraceRecord]:
         profile = self.store.get_profile(profile_id)
+        if count <= 0:
+            raise ValidationError("count 必须大于 0。")
         traces: list[TraceRecord] = []
         for offset in range(count):
             samples = simulate_pid_response(
@@ -59,6 +62,7 @@ class TraceService:
                 dt=dt,
                 noise_std=noise_std,
                 seed=seed + offset,
+                output_limits=profile.output_limits,
             )
             traces.append(
                 self.store.save_trace(
@@ -77,7 +81,8 @@ class TraceService:
     def show_trace(self, trace_id: str) -> dict[str, object]:
         trace = self.store.get_trace(trace_id)
         samples = self.store.load_trace_samples(trace_id)
-        metrics = analyze(samples)
+        profile = self.store.get_profile(trace.profile_id)
+        metrics = analyze(samples, output_limits=profile.output_limits)
         return {
             "trace": trace.to_dict(),
             "metrics": metrics.to_dict(),
@@ -88,7 +93,11 @@ class TraceService:
         items: list[dict[str, object]] = []
         for trace_id in trace_ids:
             trace = self.store.get_trace(trace_id)
-            metrics = analyze(self.store.load_trace_samples(trace_id))
+            profile = self.store.get_profile(trace.profile_id)
+            metrics = analyze(
+                self.store.load_trace_samples(trace_id),
+                output_limits=profile.output_limits,
+            )
             items.append(
                 {
                     "trace": trace.to_dict(),

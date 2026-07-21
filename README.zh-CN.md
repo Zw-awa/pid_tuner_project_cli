@@ -1,318 +1,171 @@
-# pid_tuner_project_cli
+# PID Tuner CLI
 
-[English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md)
+[English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md)
 
-[![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
-[![Status](https://img.shields.io/badge/Status-Alpha-orange.svg)](#)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-black.svg)](#支持的平台)
+一个面向 PID 仿真、CSV 分析和 STM32 串口联调的命令行工具。
 
-pid_tuner_project_cli 是一个以 workspace 为核心的 PID 调参命令行工具，覆盖参数配置、trace 管理、性能分析、调参 proposal、session 编排、串口设备交互、贝叶斯优化运行和结果导出。
+它把 profile、采样数据、分析结果、参数建议和实验记录保存到同一个工作区，适合已经会使用
+Keil/CubeMX，但刚接触 Python 和命令行的嵌入式学习者。
 
-它适合希望把调参流程做得更清晰、更可复现、更便于自动化的工程师和开发者。
+## 第一次使用
 
-## 为什么选择这个项目？
+需要 Python 3.10 或更高版本。在项目目录打开 PowerShell：
 
-- 以 workspace 为中心：profile、trace、proposal、session、report 都有统一落盘结构
-- 默认更安全：关键写操作支持 `--dry-run`
-- 方便自动化：高价值命令支持 `--json`
-- 可渐进使用：默认先用 heuristic 后端，需要时再启用 LLM
-- 支持优化工作流：可运行 `bayes_only` / `bayes_llm`，并用实时 `matplotlib` 查看搜索过程
-- 面向设备实验：内置串口探测、监听、采样和 PID 下发能力
-
-## Quick Start
-
-```bash
+```powershell
 python -m pip install -e .
-pid_tuner_project_cli workspace init
-pid_tuner_project_cli trace simulate --profile speed --count 1
-pid_tuner_project_cli trace list
-pid_tuner_project_cli tune propose <trace-id>
-pid_tuner_project_cli tune apply <proposal-id> --dry-run
-pid_tuner_project_cli optimize run --profile speed --mode bayes_only --iterations 8
+pid-tuner init
+pid-tuner quickstart
 ```
 
-如果你需要 LLM 和串口功能：
+`quickstart` 会自动完成：
 
-```bash
-python -m pip install -e ".[llm,device]"
+1. 创建工作区（尚未创建时）。
+2. 使用预置 `speed` profile 生成一段软件仿真数据。
+3. 检查数据质量并计算控制指标。
+4. 生成一个不依赖 API key 的启发式 PID 建议。
+5. 告诉你下一条可以执行的命令。
+
+它不会连接 STM32，也不会向设备下发参数。
+
+如果安装后找不到 `pid-tuner`，可使用完全等价的长命令：
+
+```powershell
+python -m pid_tuner_project_cli quickstart
 ```
 
-## 支持的平台
+## 按目标选择命令
 
-| 平台 | 状态 | 说明 |
-| --- | --- | --- |
-| Windows | 支持 | 串口通常使用 `COM3` 这类端口名 |
-| macOS | 支持 | 串口通常使用 `/dev/cu.usbserial-*` |
-| Linux | 支持 | 串口通常使用 `/dev/ttyUSB0` 或 `/dev/ttyACM0` |
-
-核心功能只要求 Python 3.10+。
-
-串口功能依赖 `pyserial`。
-
-LLM proposal 功能和 `bayes_llm` 优化模式依赖 `openai` 包和兼容的 API key。
-
-## 什么时候适合使用？
-
-当你需要下面这些能力时，这个项目会比较合适：
-
-- 用结构化 workspace 管理 PID 调参过程，而不是零散脚本和文件
-- 先分析 trace，再决定是否改 PID 参数
-- 同时支持仿真、CSV 导入和串口采样三类输入
-- 支持带实时可视化的贝叶斯优化，并将产物归档到 output 目录
-- 在自动化脚本里获取稳定的 JSON 输出
-- 用 session 的方式反复迭代，而不是手工记参数历史
-
-## pid_tuner_project_cli 的关键特性
-
-- workspace 管理
-- 预置 PID profile
-- trace 导入、仿真、浏览和分析
-- 默认启发式调参 proposal
-- 可选 LLM proposal backend
-- 贝叶斯优化模式：`bayes_only`、`bayes_llm`
-- 优化过程实时 `matplotlib` 监看
-- 每个 run 都会产出 `output/<run-id>` 工件包：JSON、HTML、PNG、CSV
-- 多轮 tuning session
-- 串口设备命令：`probe`、`monitor`、`capture`、`send-pid`
-- `--json` 机器可读输出
-- `--dry-run` 安全预览
-- C 参数导出
-
-## 你可以用它做什么？
-
-- 初始化一个新的调参工作区
-- 查看或创建 PID profile
-- 先用仿真验证调参流程
-- 导入实测 CSV 数据并分析控制效果
-- 生成 proposal 并预览串口指令
-- 运行实时优化任务并回看完整工件包
-- 启动多轮 session 进行迭代调参
-- 从串口设备抓取 trace
-- 将参数导出为嵌入式 C 宏或结构体
-
-## 它是怎么工作的？
-
-1. 初始化 workspace。
-2. 选择一个 profile，里面包含初始 PID、参数边界和目标指标。
-3. 通过导入 CSV、仿真或串口采样生成 trace。
-4. 对 trace 做指标分析。
-5. 使用 heuristic 或 LLM backend 生成调参 proposal。
-6. 当你需要多轮探索时，运行 `optimize` 做实时贝叶斯搜索。
-7. 审查 proposal，按需应用到 profile 或设备。
-8. 把 trace、proposal、session、optimization run、report 全部保存下来，便于追踪和复现。
-
-## 项目结构
-
-```text
-project-root/
-├── docs/                    # 架构说明、示例和路线图
-├── examples/                # 预留给未来示例文件和演示资源
-├── src/
-│   └── pid_tuner_project_cli/
-│       ├── adapters/        # 串口和 LLM 等外部集成
-│       ├── core/            # 领域模型、分析、协议、仿真、workspace
-│       ├── services/        # trace、tune、session、report 等流程编排
-│       ├── cli.py           # CLI 入口与命令分发
-│       └── output.py        # 终端输出和 JSON 输出
-├── tests/                   # subprocess 和领域测试
-├── pyproject.toml
-├── README.md
-└── README.zh-CN.md
-```
-
-## 命令分组
-
-| 命令组 | 作用 |
+| 目标 | 命令 |
 | --- | --- |
-| `workspace` | 初始化、查看和诊断 workspace |
-| `profile` | 列出、查看和创建 PID profile |
-| `trace` | 导入、仿真、列出和查看 trace |
-| `analyze` | 分析已保存 trace 或原始 CSV |
-| `tune` | 生成、查看和应用 proposal |
-| `session` | 执行可复现的多步调参流程 |
-| `optimize` | 运行带实时监看的贝叶斯优化并输出完整工件 |
-| `device` | 探测串口、监听消息、采样 trace、发送 PID |
-| `report` | 汇总 trace/session 并导出 C 代码 |
+| 检查环境缺什么 | `pid-tuner doctor` |
+| 体验完整本地流程 | `pid-tuner quickstart` |
+| 查看预置控制环 | `pid-tuner profile list` |
+| 分析一个 CSV | `pid-tuner analyze file data.csv` |
+| 生成软件仿真 trace | `pid-tuner trace simulate --profile speed` |
+| 查看电脑上的串口 | `pid-tuner ports` |
+| 保存默认串口 | `pid-tuner config serial --port COM3` |
+| 一键检查 STM32 通信 | `pid-tuner device verify --profile speed` |
+| 监听 STM32 数据 | `pid-tuner device monitor --seconds 5` |
+| 采集 100 个样本 | `pid-tuner device capture --profile speed --count 100` |
+| 预览要发送的 PID | `pid-tuner device send-pid --profile speed --dry-run` |
+| 运行贝叶斯优化 | `pid-tuner optimize run --profile speed --iterations 8 --live-view none` |
 
-## Demo
+完整参数见 [命令参考](docs/command-reference.zh-CN.md)。
 
-从仿真开始的一条典型流程：
+## 连接 STM32
 
-```bash
-pid_tuner_project_cli workspace init
-pid_tuner_project_cli trace simulate --profile speed --count 1
-pid_tuner_project_cli trace list
-pid_tuner_project_cli analyze trace <trace-id>
-pid_tuner_project_cli tune propose <trace-id>
-pid_tuner_project_cli tune apply <proposal-id> --dry-run
-```
+安装串口依赖：
 
-自动化友好的 JSON 流程：
-
-```bash
-pid_tuner_project_cli --json workspace status
-pid_tuner_project_cli --json analyze trace <trace-id>
-pid_tuner_project_cli --json tune propose <trace-id>
-```
-
-优化流程示例：
-
-```bash
-pid_tuner_project_cli workspace init
-pid_tuner_project_cli optimize run --profile speed --mode bayes_only --strategy standard_bo --iterations 12
-pid_tuner_project_cli optimize run --profile speed --mode bayes_llm --strategy digit_hierarchical --iterations 12
-pid_tuner_project_cli optimize list
-pid_tuner_project_cli optimize show <run-id>
-```
-
-## Installation & Usage
-
-### 基础安装
-
-```bash
-python -m pip install -e .
-```
-
-### 可选依赖
-
-```bash
-python -m pip install -e ".[llm]"
+```powershell
 python -m pip install -e ".[device]"
-python -m pip install -e ".[llm,device]"
+pid-tuner ports
+pid-tuner config serial --port COM3 --baudrate 115200
+pid-tuner doctor
+pid-tuner device verify --profile speed
 ```
 
-### 直接从源码运行
+`COM3` 必须替换为 `pid-tuner ports` 实际显示的端口。
 
-PowerShell:
-
-```powershell
-$env:PYTHONPATH = "src"
-python -m pid_tuner_project_cli --help
-```
-
-Bash:
-
-```bash
-export PYTHONPATH=src
-python -m pid_tuner_project_cli --help
-```
-
-### 常用命令
-
-初始化 workspace：
-
-```bash
-pid_tuner_project_cli workspace init
-pid_tuner_project_cli workspace status
-```
-
-仿真并分析：
-
-```bash
-pid_tuner_project_cli trace simulate --profile speed --count 1
-pid_tuner_project_cli analyze trace <trace-id>
-```
-
-生成 proposal：
-
-```bash
-pid_tuner_project_cli tune propose <trace-id>
-pid_tuner_project_cli tune show <proposal-id>
-```
-
-运行 session：
-
-```bash
-pid_tuner_project_cli session start --profile speed --source simulate
-pid_tuner_project_cli session iterate <session-id> --cycles 3 --apply
-```
-
-运行贝叶斯优化：
-
-```bash
-pid_tuner_project_cli optimize run --profile speed --mode bayes_only --iterations 12
-pid_tuner_project_cli optimize run --profile speed --mode bayes_llm --strategy digit_hierarchical --iterations 12
-pid_tuner_project_cli optimize list
-```
-
-连接设备：
-
-```bash
-pid_tuner_project_cli device probe --port COM3
-pid_tuner_project_cli device monitor --port COM3 --seconds 5
-pid_tuner_project_cli device capture --port COM3 --profile speed --duration 10
-pid_tuner_project_cli device send-pid --profile speed --dry-run
-```
-
-启用 LLM backend：
-
-PowerShell:
-
-```powershell
-$env:DEEPSEEK_API_KEY = "your_key"
-pid_tuner_project_cli tune propose <trace-id> --backend llm
-```
-
-Bash:
-
-```bash
-export DEEPSEEK_API_KEY="your_key"
-pid_tuner_project_cli tune propose <trace-id> --backend llm
-pid_tuner_project_cli optimize run --profile speed --mode bayes_llm --iterations 12
-```
-
-## 优化输出目录
-
-每次 `optimize run` 都会把产物写到：
+固件应输出协议 v2 消息：
 
 ```text
-.pid_tuner_project_cli-workspace/output/<run-id>/
+DATA:speed:0.100000,100.0,95.0,5.0,88.0
 ```
 
-典型内容包括：
+参数更新使用 request ID 严格确认：
 
-- `dashboard.json`：图表数据、trial 历史、GP 切片数据
-- `report.html`：独立可打开的报告页
-- `summary.json`：最佳 PID、最佳分数和运行摘要
-- `trials.json`：完整试验记录表
-- `live_snapshot.png`：最新实时图快照
-- `trace_001.csv`、`trace_002.csv` 等：每轮候选参数的响应数据
+```text
+PID:<request_id>:<loop>:<kp>,<ki>,<kd>
+ACK:<request_id>:<loop>:<applied_kp>,<applied_ki>,<applied_kd>
+NACK:<request_id>:<loop>:<reason>
+```
 
-默认情况下，`optimize run` 会打开一个实时 `matplotlib` 窗口。如果在无界面环境下运行，可以加 `--live-view none`。
+CLI 只有在 request ID、控制环和实际生效参数全部匹配时才认为更新成功。
+详细接线、初始化清单和分阶段联调方法见 [设备联调指南](docs/device-guide.zh-CN.md)。
 
-## 补充说明
+`device verify` 默认只读：它检查 READY、DATA、时间戳、采样间隔和 error 字段，但不会发送
+PID。只有显式增加 `--test-write` 并收到严格匹配 ACK 后，才会报告协议 v2 写入已确认。
 
-- 默认本地工作区目录为 `./.pid_tuner_project_cli-workspace`
-- 运行期 workspace 和测试临时目录默认被 Git 忽略
-- 对敏感写操作建议先使用 `--dry-run`
-- 做自动化集成时建议优先使用 `--json`
-- `optimize run` 第一版当前只支持 `--source simulate`，设备优化会在后续补带安全边界的实现
+## 工作区是什么
+
+默认工作区位于当前目录：
+
+```text
+.pid_tuner_project_cli-workspace/
+├── workspace.json       全局配置
+├── profiles/            PID、参数边界、目标指标和输出限幅
+├── traces/              仿真、CSV 或设备采集数据
+├── proposals/           参数建议及应用状态
+├── sessions/            多轮调参记录
+├── optimization_runs/   优化任务元数据
+├── output/              HTML、JSON、PNG 和每轮 CSV
+└── reports/             报告和 C 参数导出
+```
+
+指定其他位置时，全局参数必须写在子命令之前：
+
+```powershell
+pid-tuner --workspace D:\pid-workspace init
+pid-tuner --workspace D:\pid-workspace quickstart
+```
+
+## CSV 格式
+
+推荐表头：
+
+```csv
+timestamp,target,actual,error,output
+0.000000,100.0,0.0,100.0,100.0
+0.010000,100.0,8.0,92.0,100.0
+```
+
+工具会拒绝样本过少、时间戳不递增、NaN/Inf、`error != target - actual` 等不可靠数据。
+
+## 安全边界
+
+- `quickstart`、仿真和 CSV 分析不会访问设备。
+- `device send-pid` 默认等待协议 v2 ACK；超时不能视为成功。
+- 第一次向设备发送参数前必须先使用 `--dry-run`。
+- `--no-await-ack` 只用于协议 bring-up，不能证明参数已经生效。
+- profile 的 `output_limits` 应与固件 PWM/控制输出单位一致。
+- CLI 不能替代过流、超速、急停、看门狗、传感器故障处理和参数回滚。
+
+## 可选功能
+
+LLM 建议：
+
+```powershell
+python -m pip install -e ".[llm]"
+$env:DEEPSEEK_API_KEY = "your-key"
+pid-tuner tune propose <trace-id> --backend llm
+```
+
+设备与 LLM 一起安装：
+
+```powershell
+python -m pip install -e ".[device,llm]"
+```
+
+自动化脚本可以使用 `--json`：
+
+```powershell
+pid-tuner --json doctor
+pid-tuner --json analyze file data.csv
+```
 
 ## 文档
 
-- [Usage Examples](./docs/usage_examples.md)
-- [CLI Architecture](./docs/cli_target_architecture.md)
-- [Product Analysis](./docs/phase0_product_cli_analysis.md)
-- [Project Scope](./docs/project_analysis.md)
-- [Roadmap](./docs/refactor_plan.md)
+- [中文快速开始](docs/quickstart.zh-CN.md)
+- [STM32/串口设备联调](docs/device-guide.zh-CN.md)
+- [命令参考](docs/command-reference.zh-CN.md)
+- [架构与数据流](docs/architecture.md)
+- [STM32 完整工程入口](examples/README.md)
 
-## 开发与测试
+## 开发验证
 
-运行测试：
-
-```bash
+```powershell
+$env:PYTHONPATH = "src"
 python -m unittest discover -s tests -v
 ```
 
-## 反馈与贡献
-
-欢迎提交 issue 指出 bug、文档问题、边界情况和使用体验上的问题。
-
-如果你发现某个命令设计不清晰、输出不稳定或者存在安全隐患，也非常欢迎直接提出来。
-
-同样欢迎通过 Pull Request 改进代码、测试和文档。
-
-## License
-
-本项目使用 [MIT License](./LICENSE)。
+项目自有代码使用 [MIT License](LICENSE)。

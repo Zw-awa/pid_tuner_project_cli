@@ -1,14 +1,16 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "pid_tuner_project_cli"
-version = "0.1.0"
-description = "pid_tuner_project_cli workspace for PID tuning, serial experiments, tuning sessions, and Bayesian optimization"
+version = "0.2.0"
+description = "Beginner-friendly CLI for PID analysis, serial experiments, safe tuning sessions, and Bayesian optimization"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { file = "LICENSE" }
+authors = [{ name = "Zw-awa" }]
+license = "MIT"
+license-files = ["LICENSE", "LICENSES/*.txt"]
 dependencies = []
 keywords = ["pid", "control", "cli", "serial", "tuning"]
 classifiers = [
@@ -35,6 +37,7 @@ dev = [
 
 [project.scripts]
 pid_tuner_project_cli = "pid_tuner_project_cli.cli:main"
+pid-tuner = "pid_tuner_project_cli.cli:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

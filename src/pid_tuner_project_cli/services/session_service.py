@@ -19,7 +19,7 @@ from pid_tuner_project_cli.core.models import (
 from pid_tuner_project_cli.core.simulation import simulate_pid_response
 from pid_tuner_project_cli.core.tuning import build_heuristic_proposal
 from pid_tuner_project_cli.core.workspace import WorkspaceStore
-from pid_tuner_project_cli.errors import ValidationError
+from pid_tuner_project_cli.errors import DeviceError, ValidationError
 
 
 class SessionService:
@@ -68,6 +68,14 @@ class SessionService:
                 }
             )
         elif source == "device":
+            if count is None and capture_duration is None:
+                raise ValidationError(
+                    "device session 必须指定 --count 或 --capture-duration，避免无限等待。"
+                )
+            if count is not None and count <= 0:
+                raise ValidationError("--count 必须大于 0。")
+            if capture_duration is not None and capture_duration <= 0.0:
+                raise ValidationError("--capture-duration 必须大于 0。")
             source_config.update(
                 {
                     "port": port,
@@ -110,6 +118,12 @@ class SessionService:
         push_device: bool = False,
     ) -> dict[str, object]:
         session = self.store.get_session(session_id)
+        if cycles <= 0:
+            raise ValidationError("cycles 必须大于 0。")
+        if session.source == "device" and apply and not push_device:
+            raise ValidationError(
+                "Device sessions require --push-device when --apply is used."
+            )
         config = self.store.load_config()
         current_pid = session.current_pid
         trace_ids = list(session.trace_ids)
@@ -126,7 +140,8 @@ class SessionService:
                 cycle_index=cycle_index,
                 dry_run=dry_run,
             )
-            metrics = analyze(samples)
+            profile = self.store.get_profile(session.profile_id)
+            metrics = analyze(samples, output_limits=profile.output_limits)
             generated_traces.append(trace.to_dict())
             if trace.id not in trace_ids:
                 trace_ids.append(trace.id)
@@ -134,7 +149,7 @@ class SessionService:
             selected_backend = config.default_backend if backend == "auto" else backend
             if selected_backend == "llm":
                 proposal = propose_with_llm(
-                    profile=self.store.get_profile(session.profile_id),
+                    profile=profile,
                     trace_id=trace.id,
                     current_pid=current_pid,
                     metrics=metrics,
@@ -144,7 +159,7 @@ class SessionService:
                 )
             else:
                 proposal = build_heuristic_proposal(
-                    profile=self.store.get_profile(session.profile_id),
+                    profile=profile,
                     trace_id=trace.id,
                     current_pid=current_pid,
                     metrics=metrics,
@@ -158,16 +173,23 @@ class SessionService:
 
             last_metrics = metrics.to_dict()
             if apply and not proposal.converged:
-                current_pid = proposal.proposed_pid
-                status = "running"
-                if session.source == "device" and push_device and not dry_run:
-                    settings = self._session_serial_settings(session)
-                    send_pid(
-                        settings,
-                        loop_name=session.profile_id,
-                        params=proposal.proposed_pid,
-                        await_ack=True,
-                    )
+                if session.source == "device":
+                    if not dry_run:
+                        settings = self._session_serial_settings(session)
+                        applied = send_pid(
+                            settings,
+                            loop_name=session.profile_id,
+                            params=proposal.proposed_pid,
+                            await_ack=True,
+                        )
+                        ack = applied.get("ack")
+                        if not isinstance(ack, dict):
+                            raise DeviceError("Device did not confirm the PID update.")
+                        current_pid = PIDParams.from_dict(ack)
+                else:
+                    current_pid = proposal.proposed_pid
+                if not dry_run:
+                    status = "running"
             elif proposal.converged:
                 status = "converged"
 
@@ -222,6 +244,7 @@ class SessionService:
                 dt=float(source.get("dt", 0.01)),
                 noise_std=float(source.get("noise_std", 0.5)),
                 seed=int(source.get("seed", 42)) + session.iteration_count + cycle_index,
+                output_limits=self.store.get_profile(session.profile_id).output_limits,
             )
             trace = self._persist_or_stub_trace(
                 session=session,
